@@ -21,6 +21,8 @@ Singleton {
 
     property int animationTime: 250
 
+    property bool sysmonAllGraphsToggle: true
+
     readonly property string networkIcon: {
         const devices = Networking.devices.values;
 
