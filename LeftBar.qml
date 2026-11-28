@@ -11,42 +11,56 @@ Slide {
     edge: "left"
     slideWidth: 500
     focusable: true
-    RowLayout {
+    Loader {
         anchors.fill: parent
-        ColumnLayout {
-            Layout.fillWidth: true
+
+        active: !root.fullyHidden || root.expanded || root.preparing
+        sourceComponent: Component {
             RowLayout {
-                Layout.fillWidth: true
-                Item {
+                anchors.fill: parent
+                ColumnLayout {
                     Layout.fillWidth: true
-                }
-                IconButton {
-                    icon: "go-previous"
-                    onClicked: {
-                        if (stack.depth <= 1) {
-                            root.expanded = false;
-                        } else {
-                            stack.pop();
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                        IconButton {
+                            icon: "go-previous"
+                            onClicked: {
+                                if (stack.depth <= 1) {
+                                    root.expanded = false;
+                                } else {
+                                    stack.pop();
+                                }
+                            }
+                        }
+                    }
+                    StackView {
+                        id: stack
+                        Layout.fillHeight: true
+                        Layout.fillWidth: true
+                        initialItem: defaultPage
+                        Component {
+                            id: defaultPage
+                            ColumnLayout {
+                                Layout.fillHeight: true
+                                Layout.fillWidth: true
+                                Clock {}
+                                Item {
+                                    Layout.fillHeight: true
+                                }
+                            }
                         }
                     }
                 }
-            }
-            StackView {
-                id: stack
-                Layout.fillHeight: true
-                initialItem: defaultPage
+                //border
+                Rectangle {
+                    Layout.fillHeight: true
+                    width: 1
+                    color: Matugen.primary
+                }
             }
         }
-        //border
-        Rectangle {
-            Layout.fillHeight: true
-            width: 1
-            color: Matugen.primary
-        }
-    }
-
-    Component {
-        id: defaultPage
-        Column {}
     }
 }
