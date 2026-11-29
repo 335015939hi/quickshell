@@ -32,6 +32,7 @@ ShellRoot {
             }
         }
     }
+    BottomBar {}
     RightBar {}
     LeftBar {}
     Wallpaper {}
