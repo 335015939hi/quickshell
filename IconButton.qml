@@ -1,5 +1,7 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
+import Quickshell.Widgets
 
 HoverArea {
     id: root
@@ -8,6 +10,7 @@ HoverArea {
     property string text: ""
     property color textColor: Matugen.on_surface
     property string command: ""
+    property color iconColor: Matugen.on_surface
 
     property int iconSize: 24
     property int textPixelSize: iconSize / 2
@@ -19,15 +22,23 @@ HoverArea {
 
     Row {
         anchors.centerIn: parent
-        Image {
+        IconImage {
+            id: icon
             anchors.verticalCenter: parent.verticalCenter
 
             width: root.iconSize
             height: root.iconSize
 
             source: Quickshell.iconPath(root.icon)
-            sourceSize: Qt.size(root.iconSize, root.iconSize)
-            fillMode: Image.PreserveAspectFit
+            MultiEffect {
+                anchors.fill: icon
+                source: icon
+                antialiasing: true
+
+                brightness: 1.0
+                colorization: 1.0
+                colorizationColor: root.iconColor
+            }
         }
 
         Text {
