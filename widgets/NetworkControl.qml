@@ -98,12 +98,8 @@ IconButton {
                         id: wifiToggleRow
                         width: controls.width
                         anchors.verticalCenter: parent.verticalCenter
-                        Image {
-                            source: Quickshell.iconPath(wifiToggleSwitch.checked ? "network-wireless-on" : "network-wireless-off")
-                            sourceSize: Qt.size(24, 24)
-                            width: 24
-                            height: 24
-                            fillMode: Image.PreserveAspectFit
+                        Icon {
+                            icon: wifiToggleSwitch.checked ? "network-wireless-on" : "network-wireless-off"
                         }
                         ToggleSwitch {
                             id: wifiToggleSwitch
@@ -131,12 +127,8 @@ IconButton {
                         width: controls.width
                         anchors.verticalCenter: parent.verticalCenter
 
-                        Image {
-                            source: Quickshell.iconPath(Globals.networkIcon)
-                            sourceSize: Qt.size(24, 24)
-                            width: 24
-                            height: 24
-                            fillMode: Image.PreserveAspectFit
+                        Icon {
+                            icon: Globals.networkIcon
                         }
 
                         Column {
@@ -220,12 +212,8 @@ IconButton {
                                         anchors.leftMargin: 8
                                         anchors.rightMargin: 8
                                         spacing: 8
-                                        Image {
-                                            source: Quickshell.iconPath(Globals.getWifiSignalIcon(modelData.signalStrength))
-                                            sourceSize: Qt.size(24, 24)
-                                            width: 24
-                                            height: 24
-                                            fillMode: Image.PreserveAspectFit
+                                        Icon {
+                                            icon: Globals.getWifiSignalIcon(modelData.signalStrength)
                                         }
 
                                         ColumnLayout {
@@ -286,13 +274,9 @@ IconButton {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width
                             spacing: 0
-                            Image {
+                            Icon {
                                 id: nmcliConnectionsItemIcon
-                                source: Quickshell.iconPath(modelData.icon)
-                                sourceSize: Qt.size(24, 24)
-                                width: 24
-                                height: 24
-                                fillMode: Image.PreserveAspectFit
+                                icon: modelData.icon
                             }
                             Text {
                                 text: modelData["connection.id"]

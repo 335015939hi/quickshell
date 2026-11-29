@@ -6,13 +6,15 @@ import Quickshell.Widgets
 HoverArea {
     id: root
 
-    property string icon: "system-shutdown"
-    property string text: ""
+    property alias icon: icon.icon
+    property alias text: iconText.text
     property color textColor: Matugen.on_surface
     property string command: ""
-    property color iconColor: Matugen.on_surface
 
-    property int iconSize: 24
+    property alias tint: icon.color
+
+    property alias iconSize: icon.size
+    property alias size: icon.size
     property int textPixelSize: iconSize / 2
     property int buttonMargins: 16
     property int cornerRadius: 8
@@ -22,29 +24,14 @@ HoverArea {
 
     Row {
         anchors.centerIn: parent
-        IconImage {
+        Icon {
             id: icon
             anchors.verticalCenter: parent.verticalCenter
-
-            width: root.iconSize
-            height: root.iconSize
-
-            source: Quickshell.iconPath(root.icon)
-            MultiEffect {
-                anchors.fill: icon
-                source: icon
-                antialiasing: true
-
-                brightness: 1.0
-                colorization: 1.0
-                colorizationColor: root.iconColor
-            }
         }
 
         Text {
             id: iconText
             anchors.verticalCenter: parent.verticalCenter
-            text: root.text
             font.pixelSize: root.textPixelSize
             color: root.textColor
         }
