@@ -11,8 +11,9 @@ Rectangle {
     property color borderColor: Matugen.primary
     property color emptyColor: Matugen.primary_container
     property color fillColor: Matugen.primary
-    property color textColor: Matugen.onPrimary
+    property color textColor: Matugen.on_primary
     property int textSize: height - borderWidth
+    property bool borderShowing: true
 
     height: 6
     width: parent.width
@@ -37,6 +38,7 @@ Rectangle {
         id: borderRect
         anchors.fill: parent
         color: "transparent"
+        opacity: root.borderShowing ? 1 : 0
         border.width: root.borderWidth
         border.color: root.borderColor
         radius: parent.radius
