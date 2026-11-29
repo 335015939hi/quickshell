@@ -4,6 +4,7 @@ MouseArea {
     id: root
     property color hoverColor: Matugen.primary_container_a
     property int cornerRadius: Math.min(implicitWidth, implicitHeight) / 4
+    property alias radius: root.cornerRadius
     property string tooltip: ""
 
     implicitWidth: content.implicitWidth
