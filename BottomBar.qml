@@ -13,8 +13,28 @@ Slide {
     edge: "bottom"
     slideHeight: 250
     focusable: true
+
+    //border
+    Rectangle {
+        Layout.fillWidth: true
+        height: 1
+        color: Matugen.primary
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        opacity: (!root.fullyHidden || root.expanded || root.preparing) ? 1 : 0
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Globals.animationTime
+                easing.type: Easing.InOutCubic
+            }
+        }
+    }
+
     Loader {
-        anchors.fill: parent
+        height: parent.height - 16
+        width: parent.width
+        anchors.centerIn: parent
 
         active: !root.fullyHidden || root.expanded || root.preparing
         sourceComponent: Component {
@@ -22,12 +42,6 @@ Slide {
                 anchors.fill: parent
                 ColumnLayout {
                     anchors.fill: parent
-                    //border
-                    Rectangle {
-                        Layout.fillWidth: true
-                        height: 1
-                        color: Matugen.primary
-                    }
                     ScrollView {
                         id: scrollView
                         Layout.fillWidth: true

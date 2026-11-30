@@ -11,8 +11,27 @@ Slide {
     edge: "left"
     slideWidth: 500
     focusable: true
+
+    //border
+    Rectangle {
+        width: 1
+        opacity: (!root.fullyHidden || root.expanded || root.preparing) ? 1 : 0
+        color: Matugen.primary
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Globals.animationTime
+                easing.type: Easing.InOutCubic
+            }
+        }
+    }
+
     Loader {
-        anchors.fill: parent
+        height: parent.height
+        width: parent.width - 16
+        anchors.centerIn: parent
 
         active: !root.fullyHidden || root.expanded || root.preparing
         sourceComponent: Component {
@@ -53,12 +72,6 @@ Slide {
                             }
                         }
                     }
-                }
-                //border
-                Rectangle {
-                    Layout.fillHeight: true
-                    width: 1
-                    color: Matugen.primary
                 }
             }
         }

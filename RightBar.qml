@@ -17,10 +17,17 @@ Slide {
     //border
     Rectangle {
         width: 1
+        opacity: (!root.fullyHidden || root.expanded || root.preparing) ? 1 : 0
         color: Matugen.primary
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Globals.animationTime
+                easing.type: Easing.InOutCubic
+            }
+        }
     }
 
     Loader {
