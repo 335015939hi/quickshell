@@ -19,10 +19,13 @@ HoverArea {
     property int buttonMargins: 16
     property int cornerRadius: 8
 
+    property alias content: row.data
+
     implicitWidth: iconSize + iconText.implicitWidth + buttonMargins
     implicitHeight: Math.max(iconText.implicitHeight, iconSize) + buttonMargins
 
     Row {
+        id: row
         anchors.centerIn: parent
         Icon {
             id: icon

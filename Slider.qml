@@ -5,7 +5,7 @@ import QtQuick
 HoverArea {
     id: root
 
-    property int buttonExtraSize: 16
+    property int buttonExtraSize: height / 1.5
 
     property var changeValue: function (newValue) {
         bar.progress = newValue;
@@ -13,8 +13,13 @@ HoverArea {
 
     property alias value: bar.progress
     property alias progress: bar.progress
+    property alias start: bar.start
+    property alias end: bar.end
 
-    hoverColor: "transparent"
+    property alias borderWidth: bar.borderWidth
+    property alias borderColor: bar.borderColor
+    property alias emptyColor: bar.emptyColor
+    property alias fillColor: bar.fillColor
 
     function setValueAt(point) {
         const p = bar.mapFromItem(root, point);
@@ -40,13 +45,16 @@ HoverArea {
         emptyColor: Matugen.primary_container
         fillColor: Matugen.primary
     }
+    onClicked: function (mouse) {
+        setValueAt(Qt.point(mouse.x, mouse.y));
+    }
 
     // Handles clicks and dragging anywhere on the slider.
     DragHandler {
         id: sliderDrag
 
         target: null
-        dragThreshold: 0
+        //dragThreshold: 0
 
         function updateValue() {
             if (bar.vertical && bar.height <= 0)
