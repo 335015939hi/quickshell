@@ -90,6 +90,9 @@ Slide {
                             Brightness {
                                 implicitWidth: defaultPageRoot.width
                             }
+                            Audio {
+                                implicitWidth: defaultPageRoot.width
+                            }
                         }
                         Item {
                             Layout.fillWidth: true
