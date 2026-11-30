@@ -18,10 +18,17 @@ RowLayout {
     IconButton {
         id: icon
         icon: {
-            if (root.audio.muted) {
+            let v = root.audio.volume;
+            if (root.audio.muted || v === 0) {
                 return "audio-volume-muted";
+            } else if (v <= 0.333) {
+                return "audio-volume-low";
+            } else if (v <= .667) {
+                return "audio-volume-medium";
+            } else if (v <= 1) {
+                return "audio-volume-high";
             }
-            return "audio-on";
+            return "audio-volume-high-danger";
         }
     }
     ToggleSwitch {
