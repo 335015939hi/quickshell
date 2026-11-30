@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import QtQuick.Effects
 import QtQuick.Controls
 import Quickshell
@@ -8,29 +9,30 @@ import qs
 IconButton {
     id: root
 
-    // Hardcoded for now; change this to the directory containing your images.
     property string wallpaperDirectory: (Quickshell.env("HOME") || "") + "/Pictures/wallpapers"
     property int cardsPerRow: 3
     property int cardHeight: 132
+
     required property StackView pageStack
 
     readonly property int columnCount: Math.max(1, cardsPerRow)
+
     property var wallpapers: []
     property string scanError: ""
+
+    property var grid: null
+    property var wallpaperViewPreloaded: null
 
     icon: "viewimage-symbolic"
     tooltip: "Set wallpaper"
 
-    property var wallpaperViewPreloaded: null
     Component.onCompleted: {
-        if (!wallpaperViewPreloaded) {
+        if (!wallpaperViewPreloaded)
             wallpaperViewPreloaded = wallpaperView.createObject(null);
-        }
     }
     Component.onDestruction: {
-        if (wallpaperViewPreloaded) {
+        if (wallpaperViewPreloaded)
             wallpaperViewPreloaded.destroy();
-        }
     }
 
     function imageUrl(path) {
@@ -56,16 +58,17 @@ IconButton {
         if (index < 0 || index >= wallpapers.length)
             return;
         const path = wallpapers[index];
-        // Wallpaper.qml owns the per-monitor renderer and exposes this IPC API.
         Quickshell.execDetached(["qs", "ipc", "call", "wallpaper", "setAll", path]);
     }
 
     function focusGrid() {
-        if (wallpapers.length && grid.currentIndex < 0)
-            grid.currentIndex = 0;
-        grid.forceActiveFocus();
-        if (grid.currentIndex >= 0)
-            grid.positionViewAtIndex(grid.currentIndex, GridView.Contain);
+        if (!root.grid)
+            return;
+        if (wallpapers.length && root.grid.currentIndex < 0)
+            root.grid.currentIndex = 0;
+        root.grid.forceActiveFocus();
+        if (root.grid.currentIndex >= 0)
+            root.grid.ensureIndexVisible(root.grid.currentIndex);
     }
 
     Process {
@@ -81,15 +84,14 @@ IconButton {
     }
 
     onWallpapersChanged: {
-        if (!grid)
+        if (!root.grid)
             return;
-        if (!wallpapers.length)
-            grid.currentIndex = -1;
-        else if (grid.currentIndex < 0 || grid.currentIndex >= wallpapers.length)
-            grid.currentIndex = 0;
+        if (!wallpapers.length) {
+            root.grid.currentIndex = -1;
+        } else if (root.grid.currentIndex < 0 || root.grid.currentIndex >= wallpapers.length) {
+            root.grid.currentIndex = 0;
+        }
     }
-
-    property var grid: null
 
     onClicked: {
         root.pageStack.push(wallpaperViewPreloaded ? wallpaperViewPreloaded : wallpaperView);
@@ -97,14 +99,23 @@ IconButton {
 
     Component {
         id: wallpaperView
-        Column {
+        ColumnLayout {
+            id: page
+            width: root.pageStack.width
+            height: root.pageStack.height
+            Layout.fillHeight: true
             spacing: Globals.spacing
 
+            StackView.onActivated: {
+                root.focusGrid();
+            }
             Row {
                 id: header
+                Layout.fillWidth: true
                 width: parent.width
                 height: 28
                 spacing: Globals.spacing
+
                 Text {
                     text: "Select wallpaper"
                     anchors.verticalCenter: parent.verticalCenter
@@ -112,6 +123,7 @@ IconButton {
                     font.pixelSize: 17
                     font.bold: true
                 }
+
                 Text {
                     text: root.wallpapers.length + " images"
                     anchors.verticalCenter: parent.verticalCenter
@@ -119,98 +131,160 @@ IconButton {
                     font.pixelSize: 11
                 }
             }
+            Rectangle {
+                height: 1
+                Layout.fillWidth: true
+                color: Matugen.primary
+            }
 
-            GridView {
-                id: grid
-                width: parent.width
-                height: parent.height - header.height - parent.spacing
-                clip: true
+            ScrollView {
+                id: scroll
+                Layout.fillWidth: true
+                Layout.fillHeight: true
                 focus: true
-                interactive: true
-                boundsBehavior: Flickable.StopAtBounds
-                model: root.wallpapers
-                cellWidth: width / root.columnCount
-                cellHeight: root.cardHeight + Globals.spacing
-                delegate: Item {
-                    required property string modelData
-                    required property int index
+                property int currentIndex: -1
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                ScrollBar.vertical.policy: ScrollBar.AsNeeded
 
-                    width: grid.cellWidth - Globals.spacing
-                    height: root.cardHeight
+                function ensureIndexVisible(index) {
+                    if (index < 0 || index >= root.wallpapers.length)
+                        return;
 
-                    Image {
-                        id: thumbnail
-                        anchors.fill: parent
-                        source: {
-                            return root.imageUrl(modelData);
-                        }
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        cache: true
-                        smooth: true
-                        visible: false
-                        sourceSize: root.thumbnailSourceSize
-                    }
+                    if (flick.height <= 0)
+                        return;
 
-                    // Rounded, opaque mask.
-                    Rectangle {
-                        id: thumbnailMask
-                        anchors.fill: thumbnail
-                        radius: 9
-                        color: "white"
-                        visible: false
-                        layer.enabled: true
-                    }
+                    const row = Math.floor(index / root.columnCount);
 
-                    // Render the image through the rounded mask.
-                    MultiEffect {
-                        anchors.fill: thumbnail
-                        source: thumbnail
-                        maskEnabled: true
-                        maskSource: thumbnailMask
-                    }
+                    const stride = root.cardHeight + Globals.spacing;
 
-                    // Selection border, rendered above the image.
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 9
-                        color: "transparent"
-                        border.width: grid.currentIndex === index ? 2 : 1
-                        border.color: grid.currentIndex === index ? Matugen.primary : "transparent"
-                        Behavior on border.color {
-                            ColorAnimation {
-                                duration: Globals.animationTime
-                                easing.type: Easing.InOutCubic
+                    const top = row * stride;
+                    const bottom = top + root.cardHeight;
+
+                    let targetY = flick.contentY;
+
+                    if (top < targetY)
+                        targetY = top;
+                    else if (bottom > targetY + flick.height)
+                        targetY = bottom - flick.height;
+
+                    const maxY = Math.max(0, flick.contentHeight - flick.height);
+
+                    flick.contentY = Math.max(0, Math.min(maxY, targetY));
+                }
+
+                Flickable {
+                    id: flick
+                    width: scroll.availableWidth
+                    height: scroll.availableHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    contentWidth: width
+                    contentHeight: gridLayout.implicitHeight
+
+                    GridLayout {
+                        id: gridLayout
+                        x: 0
+                        y: 0
+                        width: flick.width
+                        height: implicitHeight
+                        columns: root.columnCount
+                        columnSpacing: Globals.spacing
+                        rowSpacing: Globals.spacing
+
+                        Repeater {
+                            model: root.wallpapers
+
+                            delegate: Item {
+                                id: card
+                                required property string modelData
+                                required property int index
+                                height: root.cardHeight
+                                width: root.pageStack.width / root.columnCount - gridLayout.columnSpacing * (root.columnCount - 1) / 2
+
+                                readonly property int radius: Math.min(width, height) / 4
+
+                                Image {
+                                    id: thumbnail
+                                    anchors.fill: parent
+                                    source: root.imageUrl(card.modelData)
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    cache: true
+                                    smooth: true
+                                    sourceSize: Qt.size(Math.max(1, Math.ceil(width)), Math.max(1, root.cardHeight))
+                                    visible: false
+                                }
+
+                                Rectangle {
+                                    id: thumbnailMask
+                                    anchors.fill: parent
+                                    radius: card.radius
+                                    color: "white"
+                                    visible: false
+                                    layer.enabled: true
+                                }
+
+                                MultiEffect {
+                                    anchors.fill: parent
+                                    source: thumbnail
+                                    maskEnabled: true
+                                    maskSource: thumbnailMask
+                                }
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: card.radius
+                                    color: "transparent"
+                                    border.width: scroll.currentIndex === card.index ? 2 : 1
+                                    border.color: scroll.currentIndex === card.index ? Matugen.primary : "transparent"
+                                    Behavior on border.color {
+                                        ColorAnimation {
+                                            duration: Globals.animationTime
+                                            easing.type: Easing.InOutCubic
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        onEntered: {
+                                            scroll.currentIndex = card.index;
+                                        }
+                                        onClicked: {
+                                            scroll.currentIndex = card.index;
+                                            scroll.forceActiveFocus();
+                                            root.select(card.index);
+                                        }
+                                    }
+                                }
                             }
                         }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            hoverEnabled: true
-
-                            onEntered: grid.currentIndex = index
-
-                            onClicked: {
-                                grid.currentIndex = index;
-                                grid.forceActiveFocus();
-                                root.select(index);
-                            }
+                        Item {
+                            height: Globals.spacing
                         }
                     }
                 }
 
                 Keys.onPressed: event => {
                     const count = root.wallpapers.length;
+
                     if (event.key === Qt.Key_Escape) {
                         event.accepted = true;
                         root.pageStack.pop();
                         return;
                     }
+
                     if (!count)
                         return;
 
-                    let next = grid.currentIndex < 0 ? 0 : grid.currentIndex;
+                    let next = scroll.currentIndex < 0 ? 0 : scroll.currentIndex;
+
                     let handled = true;
+
+                    const stride = root.cardHeight + Globals.spacing;
+
+                    const rowsPerPage = Math.max(1, Math.floor(flick.height / stride));
+
                     switch (event.key) {
                     case Qt.Key_Left:
                         next--;
@@ -231,31 +305,40 @@ IconButton {
                         next = count - 1;
                         break;
                     case Qt.Key_PageUp:
-                        next -= root.columnCount * Math.max(1, Math.floor(grid.height / grid.cellHeight));
+                        next -= root.columnCount * rowsPerPage;
                         break;
                     case Qt.Key_PageDown:
-                        next += root.columnCount * Math.max(1, Math.floor(grid.height / grid.cellHeight));
+                        next += root.columnCount * rowsPerPage;
                         break;
                     case Qt.Key_Return:
                     case Qt.Key_Enter:
                     case Qt.Key_Space:
                         event.accepted = true;
+
+                        scroll.currentIndex = next;
+                        scroll.ensureIndexVisible(next);
+
                         root.select(next);
                         return;
                     default:
                         handled = false;
                         break;
                     }
+
                     if (!handled)
                         return;
+
                     event.accepted = true;
+
                     next = Math.max(0, Math.min(count - 1, next));
-                    grid.currentIndex = next;
-                    grid.positionViewAtIndex(next, GridView.Contain);
+
+                    scroll.currentIndex = next;
+                    scroll.ensureIndexVisible(next);
                 }
             }
+
             Component.onCompleted: {
-                root.grid = grid;
+                root.grid = scroll;
             }
         }
     }
