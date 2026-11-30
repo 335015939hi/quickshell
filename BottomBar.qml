@@ -57,10 +57,9 @@ Slide {
                                 width: parent.spacing
                             }
                             Repeater {
-                                model: Hyprland.workspaces
+                                model: Hyprland.workspaces.values.filter(w => w.monitor == Hyprland.focusedMonitor)
                                 delegate: ColumnLayout {
                                     required property var modelData
-                                    visible: Hyprland.focusedMonitor == modelData.monitor
                                     HoverArea {
                                         id: oneWorkspaceArea
                                         readonly property int _height: scrollView.implicitHeight / 2 - 2 * Globals.spacing
