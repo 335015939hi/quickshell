@@ -90,14 +90,14 @@ IconButton {
             ColumnLayout {
                 id: controls
                 width: controlsRoot.availableWidth
-                spacing: 8
+                spacing: Globals.spacing
                 HoverArea {
-                    implicitWidth: wifiToggleRow.width
-                    implicitHeight: wifiToggleRow.height + 2 * controls.spacing
+                    implicitWidth: controls.width
+                    implicitHeight: wifiToggleRow.height + 2 * Globals.spacing
                     RowLayout {
                         id: wifiToggleRow
-                        width: controls.width
-                        anchors.verticalCenter: parent.verticalCenter
+                        width: controls.width - 2 * Globals.spacing
+                        anchors.centerIn: parent
                         Icon {
                             icon: wifiToggleSwitch.checked ? "network-wireless-on" : "network-wireless-off"
                         }
@@ -120,18 +120,22 @@ IconButton {
                 }
 
                 HoverArea {
-                    implicitWidth: networkDetails.width
-                    implicitHeight: networkDetails.height + 2 * controls.spacing
+                    implicitWidth: controls.width
+                    implicitHeight: networkDetails.height + 2 * Globals.spacing
                     RowLayout {
                         id: networkDetails
-                        width: controls.width
-                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 2 * Globals.spacing
+                        anchors.centerIn: parent
 
                         Icon {
                             icon: Globals.networkIcon
                         }
+                        Item {
+                            width: Globals.spacing
+                        }
 
                         Column {
+                            Layout.fillWidth: true
                             Row {
                                 Text {
                                     text: "Network: " + Globals.networkName
@@ -170,6 +174,9 @@ IconButton {
                                 Layout.alignment: Qt.AlignVCenter
                                 color: Matugen.on_surface
                             }
+                            Item {
+                                Layout.fillWidth: true
+                            }
 
                             IconButton {
                                 icon: "view-refresh"
@@ -204,14 +211,12 @@ IconButton {
 
                                     implicitWidth: controls.width
                                     implicitHeight: wifiNetworksListRow.implicitHeight + 2 * controls.spacing
-                                    hoverColor: Matugen.primary_a
 
                                     RowLayout {
                                         id: wifiNetworksListRow
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 8
-                                        anchors.rightMargin: 8
-                                        spacing: 8
+                                        anchors.centerIn: parent
+                                        width: parent.width - 2 * Globals.spacing
+                                        spacing: Globals.spacing
                                         Icon {
                                             icon: Globals.getWifiSignalIcon(modelData.signalStrength)
                                         }
@@ -265,14 +270,13 @@ IconButton {
                     model: controlsRoot.nmcliConnectionsList
                     width: controls.width
                     delegate: HoverArea {
-                        hoverColor: Matugen.primary_a
                         required property var modelData
-                        implicitWidth: parent.width
+                        implicitWidth: controls.width
                         implicitHeight: nmcliConnectionsViewRow.implicitHeight + 2 * controls.spacing
                         RowLayout {
                             id: nmcliConnectionsViewRow
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width
+                            width: parent.width - 2 * Globals.spacing
+                            anchors.centerIn: parent
                             spacing: 0
                             Icon {
                                 id: nmcliConnectionsItemIcon
@@ -288,9 +292,11 @@ IconButton {
                             IconButton {
                                 icon: modelData.activated ? "network-disconnect" : "network-connect"
                                 tooltip: modelData.activated ? "Disconnect" : "Connect"
+                                hoverColor: Matugen.primary_a
                             }
                             IconButton {
                                 id: nmcliConnectionsMenuIcon
+                                hoverColor: Matugen.primary_a
                                 icon: "overflow-menu"
                                 tooltip: "More actions"
                             }

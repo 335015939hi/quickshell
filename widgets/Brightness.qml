@@ -13,7 +13,7 @@ RowLayout {
         icon: "brightness-high-symbolic"
     }
     Item {
-        width: icon.width / 16
+        width: Globals.spacing
     }
     Slider {
         Layout.fillWidth: true

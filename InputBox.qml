@@ -18,7 +18,7 @@ Row {
     property color borderColor: Matugen.primary
     property color focusedBorderColor: Matugen.primary
 
-    property int horizontalPadding: 8
+    property int horizontalPadding: Globals.spacing
     property int iconSize: height / 2
     property int cornerRadius: height / 3
 
@@ -36,7 +36,7 @@ Row {
     signal keyPressed(var event)
 
     //width: parent ? parent.width : ((labelText.visible ? labelText.implicitWidth + spacing : 0) + 240)
-    spacing: 8
+    spacing: Globals.spacing
 
     Text {
         id: labelText

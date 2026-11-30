@@ -12,7 +12,6 @@ IconButton {
     property string wallpaperDirectory: (Quickshell.env("HOME") || "") + "/Pictures/wallpapers"
     property int cardsPerRow: 3
     property int cardHeight: 132
-    property int gridSpacing: 8
     required property StackView pageStack
 
     readonly property int columnCount: Math.max(1, cardsPerRow)
@@ -21,6 +20,18 @@ IconButton {
 
     icon: "viewimage-symbolic"
     tooltip: "Set wallpaper"
+
+    property var wallpaperViewPreloaded: null
+    Component.onCompleted: {
+        if (!wallpaperViewPreloaded) {
+            wallpaperViewPreloaded = wallpaperView.createObject(null);
+        }
+    }
+    Component.onDestruction: {
+        if (wallpaperViewPreloaded) {
+            wallpaperViewPreloaded.destroy();
+        }
+    }
 
     function imageUrl(path) {
         return "file://" + path.split("/").map(part => encodeURIComponent(part)).join("/");
@@ -81,19 +92,19 @@ IconButton {
     property var grid: null
 
     onClicked: {
-        root.pageStack.push(wallpaperView);
+        root.pageStack.push(wallpaperViewPreloaded ? wallpaperViewPreloaded : wallpaperView);
     }
 
     Component {
         id: wallpaperView
         Column {
-            spacing: root.gridSpacing
+            spacing: Globals.spacing
 
             Row {
                 id: header
                 width: parent.width
                 height: 28
-                spacing: 8
+                spacing: Globals.spacing
                 Text {
                     text: "Select wallpaper"
                     anchors.verticalCenter: parent.verticalCenter
@@ -119,24 +130,26 @@ IconButton {
                 boundsBehavior: Flickable.StopAtBounds
                 model: root.wallpapers
                 cellWidth: width / root.columnCount
-                cellHeight: root.cardHeight + root.gridSpacing
+                cellHeight: root.cardHeight + Globals.spacing
                 delegate: Item {
                     required property string modelData
                     required property int index
 
-                    width: grid.cellWidth - root.gridSpacing
+                    width: grid.cellWidth - Globals.spacing
                     height: root.cardHeight
 
                     Image {
                         id: thumbnail
                         anchors.fill: parent
-                        source: root.imageUrl(modelData)
+                        source: {
+                            return root.imageUrl(modelData);
+                        }
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         cache: true
                         smooth: true
                         visible: false
-                        sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
+                        sourceSize: root.thumbnailSourceSize
                     }
 
                     // Rounded, opaque mask.

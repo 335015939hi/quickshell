@@ -20,6 +20,7 @@ Singleton {
     }
 
     property int animationTime: 250
+    property int spacing: 8
 
     property bool sysmonAllGraphsToggle: true
 

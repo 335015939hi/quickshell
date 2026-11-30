@@ -32,7 +32,7 @@ Slide {
 
     Loader {
         height: parent.height
-        width: parent.width - 16
+        width: parent.width - 2 * Globals.spacing
         anchors.centerIn: parent
 
         active: !root.fullyHidden || root.expanded || root.preparing

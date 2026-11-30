@@ -32,7 +32,7 @@ Slide {
     }
 
     Loader {
-        height: parent.height - 16
+        height: parent.height - 2 * Globals.spacing
         width: parent.width
         anchors.centerIn: parent
 
@@ -52,7 +52,7 @@ Slide {
                         RowLayout {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            spacing: 8
+                            spacing: Globals.spacing
                             Item {
                                 width: parent.spacing
                             }
@@ -63,7 +63,7 @@ Slide {
                                     visible: Hyprland.focusedMonitor == modelData.monitor
                                     HoverArea {
                                         id: oneWorkspaceArea
-                                        readonly property int _height: scrollView.implicitHeight / 2 - 16
+                                        readonly property int _height: scrollView.implicitHeight / 2 - 2 * Globals.spacing
                                         implicitWidth: modelData.monitor.width * _height / modelData.monitor.height
                                         implicitHeight: _height
                                         Rectangle {
