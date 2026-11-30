@@ -19,10 +19,52 @@ Singleton {
         onTriggered: currentTime = new Date()
     }
 
+    //some global UI constants
     property int animationTime: 250
     property int spacing: 8
-
     property bool sysmonAllGraphsToggle: true
+
+    //brightness
+    property int brightnessValue: -1
+    Process {
+        id: brightnessGet
+        running: true
+        command: ["brightnessctl", "-m"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const line = text.trim().split(/\r?\n/)[0];
+                const fields = line ? line.split(",") : [];
+                // brightnessctl -m: device,class,current,percentage,max
+                let p = Number(fields[3].replace("%", ""));
+                if (Number.isFinite(p)) {
+                    root.brightnessValue = p;
+                } else {
+                    console.warn("Failed to read brightness:", text);
+                    return;
+                }
+            }
+        }
+    }
+    Process {
+        id: brightnessSet
+        property string newBrightness: ""
+        running: false
+        command: ["brightnessctl", "s", newBrightness]
+        onExited: function (exitCode, exitStatus) {
+            if (exitCode === 0) {
+                brightnessGet.running = true;
+            } else {
+                console.warn("brightnessctl failed:", exitCode);
+            }
+        }
+    }
+    IpcHandler {
+        target: "brightness"
+        function set(v: string) {
+            brightnessSet.newBrightness = v;
+            brightnessSet.running = true;
+        }
+    }
 
     readonly property string networkIcon: {
         const devices = Networking.devices.values;
