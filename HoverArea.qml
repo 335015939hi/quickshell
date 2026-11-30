@@ -7,8 +7,8 @@ MouseArea {
     property alias radius: root.cornerRadius
     property string tooltip: ""
 
-    implicitWidth: content.implicitWidth
-    implicitHeight: content.implicitHeight
+    implicitWidth: width ? width : content.implicitWidth
+    implicitHeight: height ? height : content.implicitHeight
     hoverEnabled: true
     Rectangle {
         anchors.fill: parent
