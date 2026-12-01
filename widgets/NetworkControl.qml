@@ -343,12 +343,17 @@ IconButton {
                     return a ? "network-connect" : "network-disconnect";
                 }
             }
+            property bool reloadNmcliConnections: true
             Process {
                 id: nmcliGetConnections
                 command: ["nmcli", "-t", "connection", "show"]
                 running: true
+                onStarted: {
+                    controlsRoot.reloadNmcliConnections = true;
+                }
                 stdout: StdioCollector {
                     onStreamFinished: {
+                        console.log("connection.id");
                         let connections = text.endsWith('\n') ? text.slice(0, -1) : text;
                         connections = connections.split('\n');
                         for (let i = 0; i < connections.length; i++) {
@@ -391,6 +396,7 @@ IconButton {
                             nmcliGetConnectionDetails.running = true;
                         } else {
                             controlsRoot.nmcliConnectionsList = controlsRoot.nmcliConnectionsListTemp;
+                            controlsRoot.reloadNmcliConnections = false;
                         }
                     }
                 }
@@ -401,7 +407,10 @@ IconButton {
                 command: ["nmcli", "monitor"]
                 stdout: SplitParser {
                     onRead: {
-                        nmcliGetConnections.running = true;
+                        if (!controlsRoot.reloadNmcliConnections) {
+                            controlsRoot.reloadNmcliConnections = true;
+                            nmcliGetConnections.running = true;
+                        }
                     }
                 }
             }
