@@ -29,12 +29,14 @@ Singleton {
 
     //brightness
     property int brightnessValue: -1
+    property bool brightnessChanged: true
     Process {
         id: brightnessGet
-        running: true
+        running: root.brightnessChanged
         command: ["brightnessctl", "-m"]
         stdout: StdioCollector {
             onStreamFinished: {
+                root.brightnessChanged = false;
                 const line = text.trim().split(/\r?\n/)[0];
                 const fields = line ? line.split(",") : [];
                 // brightnessctl -m: device,class,current,percentage,max
@@ -55,7 +57,7 @@ Singleton {
         command: ["brightnessctl", "s", newBrightness]
         onExited: function (exitCode, exitStatus) {
             if (exitCode === 0) {
-                brightnessGet.running = true;
+                root.brightnessChanged = true;
             } else {
                 console.warn("brightnessctl failed:", exitCode);
             }
@@ -68,6 +70,8 @@ Singleton {
             brightnessSet.running = true;
         }
     }
+    //reset the brightness to previous value when changing power profiles
+    property bool brightnessResetOnProfileChange: true
 
     readonly property string networkIcon: {
         const devices = Networking.devices.values;
@@ -295,6 +299,51 @@ Singleton {
         onTriggered: {
             if (!memoryPoll.running)
                 memoryPoll.running = true;
+        }
+    }
+
+    //machine specific code
+    //system76 charging thresholds
+    property int chargeThresholdStart
+    property int chargeThresholdEnd
+    Process {
+        id: system76ChargeThresholdReader
+        command: ["system76-power", "charge-thresholds"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const output = this.text;
+                const start = output.match(/^Start:\s*(\d+)/m);
+                const end = output.match(/^End:\s*(\d+)/m);
+                if (start && end) {
+                    root.chargeThresholdStart = Number(start[1]);
+                    root.chargeThresholdEnd = Number(end[1]);
+                } else {
+                    console.warn("Failed to parse charging thresholds:", output);
+                }
+            }
+        }
+        onExited: (code, status) => {
+            if (code !== 0)
+                console.warn("Failed to read charging thresholds");
+        }
+    }
+    Process {
+        id: system76ChargeThresholdSetter
+        property int newStart
+        property int newEnd
+        command: ["system76-power", "charge-thresholds", newStart + "", newEnd + ""]
+        running: false
+        onExited: {
+            system76ChargeThresholdReader.running = true;
+        }
+    }
+    IpcHandler {
+        target: "charge-thresholds"
+        function set(start: int, end: int) {
+            system76ChargeThresholdSetter.newStart = start;
+            system76ChargeThresholdSetter.newEnd = end;
+            system76ChargeThresholdSetter.running = true;
         }
     }
 }

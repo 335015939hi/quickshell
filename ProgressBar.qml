@@ -11,7 +11,7 @@ Rectangle {
     property color borderColor: Matugen.primary
     property color emptyColor: Matugen.primary_container
     property color fillColor: Matugen.primary
-    property color textColor: Matugen.surface_low
+    property color textColor: Matugen.surface
     property int textSize: ((vertical ? width : height) - borderWidth) / 2
     property bool borderShowing: true
 

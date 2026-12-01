@@ -80,7 +80,9 @@ Slide {
                         Flow {
                             Layout.fillHeight: true
                             Layout.fillWidth: true
-                            Battery {}
+                            Battery {
+                                pageStack: stack
+                            }
                             NetworkControl {
                                 pageStack: stack
                             }
