@@ -159,7 +159,6 @@ PanelWindow {
                 if (!root.expanded)
                     showTimer.start();
             } else {
-                console.log(hover.hovered);
                 Globals.globalSuspendSlideAutohide = false;
                 showTimer.stop();
                 if (!root.suspendAutoHide) {
