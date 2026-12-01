@@ -19,6 +19,7 @@ MouseArea {
         Behavior on opacity {
             NumberAnimation {
                 duration: Globals.animationTime
+                easing.type: Easing.InOutCubic
             }
         }
     }
