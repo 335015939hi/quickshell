@@ -24,6 +24,9 @@ Singleton {
     property int spacing: 8
     property bool sysmonAllGraphsToggle: true
 
+    //suspend hiding all slides. decrement this when mouse leaves slide
+    property bool globalSuspendSlideAutohide: false
+
     //brightness
     property int brightnessValue: -1
     Process {

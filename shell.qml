@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
+import Quickshell.Io
 import Quickshell.Services.Notifications
 import qs.widgets
 import qs.applauncher
@@ -32,14 +33,34 @@ ShellRoot {
             }
         }
     }
-    BottomBar {}
-    RightBar {}
-    LeftBar {}
+    BottomBar {
+        id: bottomBar
+    }
+    RightBar {
+        id: rightBar
+    }
+    LeftBar {
+        id: leftBar
+    }
     Wallpaper {}
-    AppLauncher {}
     NotificationPopups {
         notificationModel: notifications.trackedNotifications
         background: Matugen.primary_a
         foreground: Matugen.on_primary
+    }
+
+    IpcHandler {
+        target: "bars"
+        function toggle() {
+            if (bottomBar.expanded == false && rightBar.expanded == false && leftBar.expanded == false) {
+                Globals.globalSuspendSlideAutohide = true;
+                rightBar.expanded = leftBar.expanded = true;
+            } else if (rightBar.expanded || leftBar.expanded) {
+                rightBar.expanded = leftBar.expanded = false;
+                bottomBar.expanded = true;
+            } else {
+                rightBar.expanded = leftBar.expanded = bottomBar.expanded = false;
+            }
+        }
     }
 }

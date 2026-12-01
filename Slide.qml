@@ -152,15 +152,16 @@ PanelWindow {
 
     // Hover detection
     HoverHandler {
+        id: hover
         onHoveredChanged: {
             if (hovered) {
-                root.focused = true;
                 hideTimer.stop();
 
                 if (!root.expanded)
                     showTimer.start();
             } else {
-                root.focused = false;
+                console.log(hover.hovered);
+                Globals.globalSuspendSlideAutohide = false;
                 showTimer.stop();
                 if (!root.suspendAutoHide) {
                     if (root.expanded)
@@ -171,9 +172,17 @@ PanelWindow {
     }
 
     onSuspendAutoHideChanged: {
-        if (suspendAutoHide) {
+        if (suspendAutoHide || Globals.globalSuspendSlideAutohide > 0) {
             hideTimer.stop();
-        } else if (root.expanded && !root.focused) {
+        } else if (root.expanded && !hover.hovered) {
+            hideTimer.restart();
+        }
+    }
+    readonly property bool globalSuspendSlideAutohide: Globals.globalSuspendSlideAutohide
+    onGlobalSuspendSlideAutohideChanged: {
+        if (suspendAutoHide || Globals.globalSuspendSlideAutohide) {
+            hideTimer.stop();
+        } else if (root.expanded && !hover.hovered) {
             hideTimer.restart();
         }
     }
@@ -192,7 +201,7 @@ PanelWindow {
         id: hideTimer
         interval: root.hideDelay
         onTriggered: {
-            if (!root.suspendAutoHide && !root.focused)
+            if (!root.suspendAutoHide && !hover.hovered && Globals.globalSuspendSlideAutohide <= 0)
                 root.expanded = false;
         }
     }
