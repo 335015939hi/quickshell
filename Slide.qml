@@ -36,7 +36,6 @@ PanelWindow {
     readonly property bool vertical: edge === "left" || edge === "right"
     readonly property int thickness: vertical ? slideWidth : slideHeight
 
-    property bool focused: false
     property bool preparing: showTimer.running
     // Appearance
     WlrLayershell.namespace: "qs-bar"
@@ -185,6 +184,11 @@ PanelWindow {
         } else if (root.expanded && !hover.hovered) {
             hideTimer.restart();
         }
+    }
+
+    onExpandedChanged: {
+        if (expanded)
+            root.fullyHidden = false;
     }
 
     Timer {
