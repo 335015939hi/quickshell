@@ -36,6 +36,9 @@ ShellRoot {
     BottomBar {
         id: bottomBar
     }
+    TopBar {
+        id: topBar
+    }
     RightBar {
         id: rightBar
     }
@@ -52,14 +55,14 @@ ShellRoot {
     IpcHandler {
         target: "bars"
         function toggle() {
-            if (bottomBar.expanded == false && rightBar.expanded == false && leftBar.expanded == false) {
+            if (!(bottomBar.expanded || rightBar.expanded || leftBar.expanded || topBar.expanded)) {
                 Globals.globalSuspendSlideAutohide = true;
                 rightBar.expanded = leftBar.expanded = true;
             } else if (rightBar.expanded || leftBar.expanded) {
                 rightBar.expanded = leftBar.expanded = false;
-                bottomBar.expanded = true;
+                bottomBar.expanded = topBar.expanded = true;
             } else {
-                rightBar.expanded = leftBar.expanded = bottomBar.expanded = false;
+                rightBar.expanded = leftBar.expanded = bottomBar.expanded = topBar.expanded = false;
             }
         }
     }
