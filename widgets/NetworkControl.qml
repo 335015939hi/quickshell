@@ -293,6 +293,7 @@ IconButton {
                                 icon: modelData.activated ? "network-disconnect" : "network-connect"
                                 tooltip: modelData.activated ? "Disconnect" : "Connect"
                                 hoverColor: Matugen.primary_a
+                                onClicked: controlsRoot.toggleNmcliConnection(modelData)
                             }
                             IconButton {
                                 id: nmcliConnectionsMenuIcon
@@ -301,8 +302,14 @@ IconButton {
                                 tooltip: "More actions"
                             }
                         }
+                        onClicked: controlsRoot.toggleNmcliConnection(modelData)
                     }
                 }
+            }
+
+            function toggleNmcliConnection(con) {
+                console.log(con["connection.id"]);
+                Quickshell.execDetached(["nmcli", "connection", con.activated ? "down" : "up", con["connection.id"]]);
             }
 
             property var nmcliConnectionsList: []
@@ -385,6 +392,16 @@ IconButton {
                         } else {
                             controlsRoot.nmcliConnectionsList = controlsRoot.nmcliConnectionsListTemp;
                         }
+                    }
+                }
+            }
+            Process {
+                id: nmcliMonitor
+                running: true
+                command: ["nmcli", "monitor"]
+                stdout: SplitParser {
+                    onRead: {
+                        nmcliGetConnections.running = true;
                     }
                 }
             }
