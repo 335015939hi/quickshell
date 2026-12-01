@@ -9,7 +9,7 @@ import qs
 
 ColumnLayout {
     id: root
-    property int columns: 3
+    property int columns: 4
 
     signal launchApp(string id)
 
