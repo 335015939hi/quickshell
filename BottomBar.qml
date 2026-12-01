@@ -40,89 +40,171 @@ Slide {
         sourceComponent: Component {
             Item {
                 anchors.fill: parent
+
                 ColumnLayout {
                     anchors.fill: parent
+                    RowLayout {
+                        Item {
+                            width: Globals.spacing
+                        }
+                        Text {
+                            id: windowName
+                            text: window ? window.title : ""
+                            property var window: null
+                            color: Matugen.on_surface
+                        }
+                    }
                     ScrollView {
                         id: scrollView
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        //height: parent.height * 2 / 3
                         contentHeight: availableHeight
                         ScrollBar.vertical.policy: ScrollBar.AlwaysOff
                         ScrollBar.horizontal.policy: ScrollBar.AsNeeded
-                        RowLayout {
+                        ColumnLayout {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             spacing: Globals.spacing
-                            Item {
-                                width: parent.spacing
-                            }
-                            Repeater {
-                                model: Hyprland.workspaces.values.filter(w => w.monitor == Hyprland.focusedMonitor)
-                                delegate: ColumnLayout {
-                                    required property var modelData
-                                    HoverArea {
-                                        id: oneWorkspaceArea
-                                        readonly property int _height: scrollView.implicitHeight / 2 - 2 * Globals.spacing
-                                        implicitWidth: modelData.monitor.width * _height / modelData.monitor.height
-                                        implicitHeight: _height
-                                        Rectangle {
-                                            id: oneWorkspaceBorder
-                                            clip: true
-                                            color: "transparent"
-                                            border.width: 2
-                                            border.color: modelData.focused ? Matugen.primary : Matugen.outline
-                                            implicitWidth: parent.implicitWidth
-                                            implicitHeight: parent.implicitHeight
-                                            radius: parent.radius
-                                            Behavior on border.color {
-                                                ColorAnimation {
-                                                    duration: Globals.animationTime
-                                                    easing.type: Easing.InOutCubic
-                                                }
-                                            }
-                                            Flow {
-                                                anchors.centerIn: parent
-                                                width: parent.implicitWidth - 2 * parent.border.width - Math.floor(parent.radius / 1.4)
-                                                height: parent.implicitHeight - 2 * parent.border.width - Math.floor(parent.radius / 1.4)
-                                                Repeater {
-                                                    model: modelData.toplevels
-                                                    delegate: IconImage {
-                                                        Layout.alignment: Qt.AlignVCenter
-                                                        required property var modelData
-                                                        source: root.windowAppId(modelData)
-                                                        width: Math.floor(Math.sqrt(parent.width * parent.height) / 4)
-                                                        height: width
-                                                    }
-                                                }
-                                            }
-                                        }
+                            RowLayout {
+                                id: specialWorkspaceRoot
+                                readonly property var specialWindows: {
+                                    const ws = Hyprland.workspaces.values.find(w => w.name === "special:special");
+                                    if (!ws)
+                                        return [];
+
+                                    return ws.toplevels.values ?? [];
+                                }
+                                height: scrollView.height / 4
+                                Layout.preferredHeight: height
+                                Layout.fillWidth: true
+                                Item {
+                                    width: Globals.spacing
+                                }
+                                Repeater {
+                                    model: specialWorkspaceRoot.specialWindows
+                                    delegate: IconButton {
+                                        required property var modelData
+                                        source: root.windowAppId(modelData)
+                                        implicitWidth: implicitHeight
+                                        implicitHeight: specialWorkspaceRoot.height
                                         onClicked: {
-                                            modelData.activate();
+                                            root.moveWindow(modelData.address, "" + Hyprland.focusedMonitor.activeWorkspace.id);
                                         }
-                                    }
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        Item {
-                                            Layout.fillWidth: true
-                                        }
-                                        Text {
-                                            color: Matugen.on_surface
-                                            text: modelData.name + (Hyprland.monitors.values.length > 1 ? " (" + modelData.monitor.name + ")" : "")
-                                        }
-                                        Item {
-                                            Layout.fillWidth: true
+                                        onContainsMouseChanged: {
+                                            if (containsMouse) {
+                                                windowName.window = modelData;
+                                            } else if (windowName.window == modelData) {
+                                                windowName.window = null;
+                                            }
                                         }
                                     }
                                 }
+                                Item {
+                                    width: Globals.spacing
+                                }
                             }
-                            Item {
-                                width: parent.spacing
+                            RowLayout {
+                                id: workspacesView
+                                Layout.fillWidth: true
+                                //Layout.fillHeight: true
+                                spacing: Globals.spacing
+                                Item {
+                                    width: Globals.spacing
+                                }
+                                //height: scrollView.height - specialWorkspaceRoot.height
+                                Repeater {
+                                    model: Hyprland.workspaces.values.filter(w => {
+                                        return w.monitor && w.monitor == Hyprland.focusedMonitor && !w.name.startsWith("special:");
+                                    })
+                                    delegate: ColumnLayout {
+                                        id: oneWorkspaceArea
+                                        required property var modelData
+                                        spacing: Globals.spacing
+                                        readonly property bool isOnFocusedWorkspace: modelData.focused
+                                        HoverArea {
+                                            readonly property int _height: scrollView.implicitHeight - specialWorkspaceRoot.height - 3 * Globals.spacing - workspaceNameText.implicitHeight
+                                            implicitWidth: modelData.monitor.width * _height / modelData.monitor.height
+                                            implicitHeight: _height
+                                            Rectangle {
+                                                id: oneWorkspaceBorder
+                                                clip: true
+                                                color: "transparent"
+                                                border.width: 2
+                                                border.color: isOnFocusedWorkspace ? Matugen.primary : Matugen.outline
+                                                implicitWidth: parent.implicitWidth
+                                                implicitHeight: parent.implicitHeight
+                                                radius: parent.radius
+                                                Behavior on border.color {
+                                                    ColorAnimation {
+                                                        duration: Globals.animationTime
+                                                        easing.type: Easing.InOutCubic
+                                                    }
+                                                }
+                                                Flow {
+                                                    anchors.centerIn: parent
+                                                    width: parent.implicitWidth - 2 * parent.border.width - Math.floor(parent.radius / 1.4)
+                                                    height: parent.implicitHeight - 2 * parent.border.width - Math.floor(parent.radius / 1.4)
+                                                    Repeater {
+                                                        model: modelData.toplevels
+                                                        delegate: IconButton {
+                                                            Layout.alignment: Qt.AlignVCenter
+                                                            required property var modelData
+                                                            source: root.windowAppId(modelData)
+                                                            implicitWidth: Math.floor(Math.sqrt(parent.width * parent.height) / 3)
+                                                            implicitHeight: implicitWidth
+                                                            onContainsMouseChanged: {
+                                                                if (containsMouse) {
+                                                                    windowName.window = modelData;
+                                                                } else if (windowName.window == modelData) {
+                                                                    windowName.window = null;
+                                                                }
+                                                            }
+                                                            onClicked: {
+                                                                root.moveWindow(modelData.address, isOnFocusedWorkspace ? "special:special" : "" + Hyprland.focusedMonitor.activeWorkspace.id);
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            onClicked: {
+                                                modelData.activate();
+                                            }
+                                        }
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Item {
+                                                Layout.fillWidth: true
+                                            }
+                                            Text {
+                                                id: workspaceNameText
+                                                height: font.pixelSize * 2
+                                                color: Matugen.on_surface
+                                                text: modelData.name + (Hyprland.monitors.values.length > 1 ? " (" + modelData.monitor.name + ")" : "")
+                                            }
+                                            Item {
+                                                Layout.fillWidth: true
+                                            }
+                                        }
+                                    }
+                                }
+                                Item {
+                                    width: Globals.spacing
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+    function moveWindow(windowAddress, workspace) {
+        Hyprland.dispatch(`hl.dsp.window.move({
+                workspace = '${workspace}',
+                window = 'address:0x${windowAddress}',
+                follow = false
+            })`);
+        console.log(windowAddress + " " + workspace);
     }
     function windowAppId(window) {
         let appId = window.wayland ? window.wayland.appId : "";

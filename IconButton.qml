@@ -7,6 +7,7 @@ HoverArea {
     id: root
 
     property alias icon: icon.icon
+    property alias source: icon.source
     property alias text: iconText.text
     property color textColor: Matugen.on_surface
     property string command: ""
