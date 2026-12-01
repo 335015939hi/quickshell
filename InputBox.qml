@@ -72,7 +72,6 @@ Row {
         Image {
             visible: root.icon.length > 0
 
-            anchors.left: parent.left
             anchors.leftMargin: root.horizontalPadding
             anchors.verticalCenter: parent.verticalCenter
 

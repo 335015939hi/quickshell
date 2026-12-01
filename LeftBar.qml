@@ -62,12 +62,11 @@ Slide {
                         initialItem: defaultPage
                         Component {
                             id: defaultPage
-                            ColumnLayout {
+                            ApplauncherPage {
                                 Layout.fillHeight: true
                                 Layout.fillWidth: true
-                                Clock {}
-                                Item {
-                                    Layout.fillHeight: true
+                                onLaunchApp: {
+                                    root.expanded = false;
                                 }
                             }
                         }
