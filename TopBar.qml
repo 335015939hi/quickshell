@@ -60,8 +60,29 @@ Slide {
                     initialItem: defaultPage
                     Component {
                         id: defaultPage
-                        Item {}
+                        ScrollView {
+                            Layout.fillHeight: true
+                            Layout.fillWidth: true
+                            contentHeight: availableHeight
+                            ScrollBar.vertical.policy: ScrollBar.AlwaysOff
+                            ScrollBar.horizontal.policy: ScrollBar.AsNeeded
+                            Flow {
+                                Layout.fillHeight: true
+                                Layout.fillWidth: true
+                                CPU {
+                                    width: 2 * height
+                                    height: stack.height
+                                }
+                                RAM {
+                                    width: 3 * height
+                                    height: stack.height
+                                }
+                            }
+                        }
                     }
+                }
+                Item {
+                    height: Globals.spacing
                 }
             }
         }

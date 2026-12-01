@@ -11,8 +11,8 @@ Rectangle {
     property color borderColor: Matugen.primary
     property color emptyColor: Matugen.primary_container
     property color fillColor: Matugen.primary
-    property color textColor: Matugen.on_primary
-    property int textSize: height - borderWidth
+    property color textColor: Matugen.surface_low
+    property int textSize: ((vertical ? width : height) - borderWidth) / 2
     property bool borderShowing: true
 
     height: 6
@@ -28,10 +28,12 @@ Rectangle {
     border.color: borderShowing ? root.borderColor : "transparent"
 
     Rectangle {
+        id: bar
         color: "transparent"
         width: parent.width - 2 * root.borderWidth
         height: parent.height - 2 * root.borderWidth
         anchors.centerIn: parent
+        clip: true
 
         //empty fill
         Rectangle {
@@ -45,14 +47,24 @@ Rectangle {
             width: (vertical ? parent.width : root.progressSize)
             height: (vertical ? root.progressSize : parent.height)
             anchors.bottom: parent.bottom
-            radius: root.radius
-            color: fillColor
+            //radius: root.radius
+            //color: fillColor
+            color: "transparent"
+            clip: true
+            Rectangle {
+                anchors.bottom: parent.bottom
+                width: bar.width
+                height: bar.height
+                radius: root.radius
+                color: fillColor
+            }
         }
         Text {
             anchors.centerIn: parent
             text: root.text
             color: root.textColor
             font.pixelSize: root.textSize
+            rotation: vertical ? -90 : 0
         }
     }
     Behavior on border.color {
