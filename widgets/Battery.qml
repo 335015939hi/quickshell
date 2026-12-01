@@ -20,6 +20,7 @@ IconButton {
     id: root
 
     property StackView pageStack: null
+    property CrossFadeText pageTitle: null
 
     property bool showText: true
 
@@ -175,7 +176,7 @@ IconButton {
             //machine specific code
             //system76 charging thresholds
             Text {
-                text: "Charging thresholds ("+Globals.chargeThresholdStart+"-"+Globals.chargeThresholdEnd+"%)"
+                text: "Charging thresholds (" + Globals.chargeThresholdStart + "-" + Globals.chargeThresholdEnd + "%)"
                 color: Matugen.on_surface
             }
             Rectangle {
@@ -194,10 +195,10 @@ IconButton {
                     progress: Globals.chargeThresholdStart
                     Layout.fillWidth: true
                     height: 20
-                    changeValue:function(v){
-                      system76ChargeThresholds.start=v;
-                      system76ChargeThresholds.end=Globals.chargeThresholdEnd;
-                      system76ChargeThresholds.running=true;
+                    changeValue: function (v) {
+                        system76ChargeThresholds.start = v;
+                        system76ChargeThresholds.end = Globals.chargeThresholdEnd;
+                        system76ChargeThresholds.running = true;
                     }
                 }
             }
@@ -211,10 +212,10 @@ IconButton {
                     progress: Globals.chargeThresholdEnd
                     Layout.fillWidth: true
                     height: 20
-                    changeValue:function(v){
-                      system76ChargeThresholds.end=v;
-                      system76ChargeThresholds.start=Globals.chargeThresholdStart;
-                      system76ChargeThresholds.running=true;
+                    changeValue: function (v) {
+                        system76ChargeThresholds.end = v;
+                        system76ChargeThresholds.start = Globals.chargeThresholdStart;
+                        system76ChargeThresholds.running = true;
                     }
                 }
             }
@@ -250,14 +251,19 @@ IconButton {
             }
 
             //machine specific code: system76 charge thresholds
-            Process{
-              id:system76ChargeThresholds
-              property int start
-              property int end
-              command:["qs","ipc","call","charge-thresholds","set",start+"",end+""]
-              running:false
+            Process {
+                id: system76ChargeThresholds
+                property int start
+                property int end
+                command: ["qs", "ipc", "call", "charge-thresholds", "set", start + "", end + ""]
+                running: false
             }
 
+            StackView.onActivating: {
+                if (root.pageTitle) {
+                    root.pageTitle.text = "Battery";
+                }
+            }
         }
     }
 }

@@ -42,14 +42,24 @@ Slide {
                 anchors.fill: parent
                 ColumnLayout {
                     anchors.fill: parent
-                    IconButton {
-                        icon: "go-previous"
-                        onClicked: {
-                            if (stack.depth <= 1) {
-                                root.expanded = false;
-                            } else {
-                                stack.pop();
+                    RowLayout {
+                        IconButton {
+                            id: goBackButton
+                            icon: "go-previous"
+                            onClicked: {
+                                if (stack.depth <= 1) {
+                                    root.expanded = false;
+                                } else {
+                                    stack.pop();
+                                }
                             }
+                        }
+                        CrossFadeText {
+                            id: title
+                            font.pixelSize: goBackButton.height / 2
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: width
+                            color: Matugen.on_surface
                         }
                     }
                     //view
@@ -82,11 +92,14 @@ Slide {
                             Layout.fillWidth: true
                             Battery {
                                 pageStack: stack
+                                pageTitle: title
                             }
                             NetworkControl {
+                                pageTitle: title
                                 pageStack: stack
                             }
                             WallpaperPicker {
+                                pageTitle: title
                                 pageStack: stack
                             }
                             Brightness {
@@ -187,6 +200,9 @@ Slide {
                                     }
                                 }
                             }
+                        }
+                        StackView.onActivating: {
+                            title.text = "";
                         }
                     }
                 }

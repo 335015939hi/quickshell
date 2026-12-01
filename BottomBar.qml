@@ -47,11 +47,12 @@ Slide {
                         Item {
                             width: Globals.spacing
                         }
-                        Text {
+                        CrossFadeText {
                             id: windowName
                             text: window ? window.title : ""
                             property var window: null
                             color: Matugen.on_surface
+                            sizeChangeAnimation:false
                         }
                     }
                     ScrollView {

@@ -14,6 +14,7 @@ IconButton {
     property int cardHeight: 132
 
     required property StackView pageStack
+    property CrossFadeText pageTitle: null
 
     readonly property int columnCount: Math.max(1, cardsPerRow)
 
@@ -108,33 +109,6 @@ IconButton {
 
             StackView.onActivated: {
                 root.focusGrid();
-            }
-            Row {
-                id: header
-                Layout.fillWidth: true
-                width: parent.width
-                height: 28
-                spacing: Globals.spacing
-
-                Text {
-                    text: "Select wallpaper"
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: Matugen.on_surface
-                    font.pixelSize: 17
-                    font.bold: true
-                }
-
-                Text {
-                    text: root.wallpapers.length + " images"
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: Matugen.on_surface_variant
-                    font.pixelSize: 11
-                }
-            }
-            Rectangle {
-                height: 1
-                Layout.fillWidth: true
-                color: Matugen.primary
             }
 
             ScrollView {
@@ -339,6 +313,11 @@ IconButton {
 
             Component.onCompleted: {
                 root.grid = scroll;
+            }
+            StackView.onActivating: {
+                if (root.pageTitle) {
+                    root.pageTitle.text = "Select Wallpaper";
+                }
             }
         }
     }

@@ -9,6 +9,7 @@ import qs
 IconButton {
     id: root
     property var pageStack: null
+    property CrossFadeText pageTitle: null
     icon: Globals.networkIcon
     text: Globals.networkName
     textColor: Matugen.on_surface
@@ -412,6 +413,11 @@ IconButton {
                             nmcliGetConnections.running = true;
                         }
                     }
+                }
+            }
+            StackView.onActivating: {
+                if (root.pageTitle) {
+                    root.pageTitle.text = "Network";
                 }
             }
         }
