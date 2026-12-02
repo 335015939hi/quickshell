@@ -76,8 +76,6 @@ Scope {
         if (normalized === "")
             return;
 
-        Globals.wallpaper = normalized;
-
         stateFile.setText(JSON.stringify(normalized, null, 2) + "\n");
     }
 
@@ -152,6 +150,7 @@ Scope {
         for (let i = 0; i < instances.length; ++i)
             instances[i].changeWallpaper(normalized);
 
+        console.log(path);
         Globals.wallpaper = path;
 
         return true;

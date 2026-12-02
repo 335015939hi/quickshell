@@ -45,18 +45,16 @@ Singleton {
         id: darkModeProcSet
         running: false
         onExited: {
-            applyThemeProc.running = true;
+            Quickshell.execDetached(["applytheme.sh", root.wallpaper]);
         }
     }
     onDarkModeChanged: {
         const scheme = root.darkMode ? "prefer-dark" : "prefer-light";
         darkModeProcSet.exec(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", scheme]);
     }
-    onWallpaperChanged: applyThemeProc.running = true
-    Process {
-        id: applyThemeProc
-        command: ["applytheme.sh", wallpaper]
-        running: false
+    onWallpaperChanged: {
+        console.log(root.wallpaper);
+        Quickshell.execDetached(["applytheme.sh", root.wallpaper]);
     }
 
     //suspend hiding all slides. decrement this when mouse leaves slide
