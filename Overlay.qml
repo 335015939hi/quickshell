@@ -50,7 +50,7 @@ PanelWindow {
         height: parent.height + 1
         width: parent.width + 1
         color: Matugen.surface_a
-        bottomLeftRadius: Math.min(width, height) / 2
+        bottomLeftRadius: 2 * Globals.spacing
         border.width: 1
         border.color: Matugen.primary
     }
@@ -62,10 +62,10 @@ PanelWindow {
         width: root.width - 2 * Globals.spacing
         anchors.centerIn: parent
 
-        onLoaded: root.contentHeight = implicitHeight * 2 + 2 * Globals.spacing
+        onLoaded: root.contentHeight = implicitHeight + 2 * Globals.spacing
         onImplicitHeightChanged: {
             if (active)
-                root.contentHeight = implicitHeight * 2 + 2 * Globals.spacing;
+                root.contentHeight = implicitHeight + 2 * Globals.spacing;
         }
 
         sourceComponent: Component {
@@ -107,8 +107,15 @@ PanelWindow {
                     Audio {
                         id: audio
                         suspendAudioChangePopup: false
-                        //implicitHeight: 20
                         anchors.fill: parent
+                    }
+                }
+                Repeater {
+                    model: Globals.notifications.trackedNotifications
+                    delegate: NotificationCard {
+                        required property var modelData
+                        notif: modelData
+                        Layout.fillWidth: true
                     }
                 }
             }
@@ -137,6 +144,26 @@ PanelWindow {
             }
         }
     }
+    Connections {
+        target: Globals.notifications
+        function onNotification(notification) {
+            if (Globals.suspendNotificationPopup <= 0) {
+                root.expand();
+                console.log("New notification:", notification.summary);
+            }
+        }
+    }
+    Connections {
+        target: Globals.notifications.trackedNotifications
+
+        function onValuesChanged() {
+            if (Globals.notifications.trackedNotifications.values.length === 0) {
+                if (!(root.showVolume && root.showBrightness)) {
+                    root.expanded = false;
+                }
+            }
+        }
+    }
     HoverHandler {
         id: hover
     }
@@ -147,7 +174,7 @@ PanelWindow {
     Timer {
         id: hideTimer
         interval: Globals.animationTime * 4
-        running: root.expanded && !hover.hovered
+        running: root.expanded && !hover.hovered && Globals.notifications.trackedNotifications.values.length == 0
         onTriggered: {
             root.expanded = false;
         }

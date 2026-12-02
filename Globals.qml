@@ -1,5 +1,6 @@
 pragma Singleton
 
+import Quickshell.Services.Notifications
 import Quickshell.Services.Pipewire
 import Quickshell
 import QtQuick
@@ -29,6 +30,7 @@ Singleton {
     property bool globalSuspendSlideAutohide: false
     property int suspendBrightnessChangePopup: 0
     property int suspendAudioChangePopup: 0
+    property int suspendNotificationPopup: 0
 
     //brightness
     property int brightnessValue: -1
@@ -184,6 +186,27 @@ Singleton {
 
         stdout: SplitParser {
             onRead: data => root.ipRefreshAddress()
+        }
+    }
+
+    //notifications
+    property alias notifications: notificationServer
+
+    NotificationServer {
+        id: notificationServer
+        actionsSupported: true
+        actionIconsSupported: true
+        bodySupported: true
+        bodyMarkupSupported: true
+        bodyHyperlinksSupported: true
+        bodyImagesSupported: true
+        imageSupported: true
+        inlineReplySupported: true
+        keepOnReload: false
+        persistenceSupported: false
+        onNotification: notification => {
+            notification.tracked = true;
+            console.log(notification.appName, notification.summary, notification.body);
         }
     }
 
