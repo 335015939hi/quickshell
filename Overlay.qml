@@ -156,7 +156,7 @@ PanelWindow {
     Connections {
         target: Globals.notifications.trackedNotifications
 
-        function onValuesChanged() {
+        function onObjectRemovedPost(notification, index) {
             if (Globals.notifications.trackedNotifications.values.length === 0) {
                 if (!(root.showVolume && root.showBrightness)) {
                     root.expanded = false;
