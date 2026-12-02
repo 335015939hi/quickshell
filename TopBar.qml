@@ -74,8 +74,8 @@ Slide {
                                     height: stack.height
                                 }
                                 RAM {
-                                    width: 3 * height
-                                    height: stack.height
+                                    width: 6 * height
+                                    height: stack.height / 2
                                 }
                             }
                         }
