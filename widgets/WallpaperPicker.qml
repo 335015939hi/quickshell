@@ -111,6 +111,20 @@ IconButton {
                 root.focusGrid();
             }
 
+            RowLayout {
+                Text {
+                    text: "Dark mode"
+                    Layout.fillWidth: true
+                    color: Matugen.on_surface
+                }
+                ToggleSwitch {
+                    checked: Globals.darkMode
+                    onCheck: function () {
+                        Globals.darkMode = !Globals.darkMode;
+                    }
+                }
+            }
+
             ScrollView {
                 id: scroll
                 Layout.fillWidth: true

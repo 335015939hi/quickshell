@@ -25,6 +25,39 @@ Singleton {
     property int animationTime: 250
     property int spacing: 8
     property bool sysmonAllGraphsToggle: true
+    property string wallpaper: ""
+    property bool darkMode: true
+    Process {
+        id: darkModeProcGet
+        command: ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const value = this.text.trim().replace(/^['"]|['"]$/g, "");
+                if (value === "prefer-dark")
+                    root.darkMode = true;
+                else if (value === "prefer-light")
+                    root.darkMode = false;
+            }
+        }
+    }
+    Process {
+        id: darkModeProcSet
+        running: false
+        onExited: {
+            applyThemeProc.running = true;
+        }
+    }
+    onDarkModeChanged: {
+        const scheme = root.darkMode ? "prefer-dark" : "prefer-light";
+        darkModeProcSet.exec(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", scheme]);
+    }
+    onWallpaperChanged: applyThemeProc.running = true
+    Process {
+        id: applyThemeProc
+        command: ["applytheme.sh", wallpaper]
+        running: false
+    }
 
     //suspend hiding all slides. decrement this when mouse leaves slide
     property bool globalSuspendSlideAutohide: false
