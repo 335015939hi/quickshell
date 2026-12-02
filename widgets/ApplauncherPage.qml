@@ -9,6 +9,7 @@ import qs
 
 ColumnLayout {
     id: root
+    focus: true
     property int columns: 4
 
     signal launchApp(string id)
@@ -16,7 +17,66 @@ ColumnLayout {
     ScriptModel {
         id: sortedApps
 
-        values: [...DesktopEntries.applications.values].sort((a, b) => a.name.localeCompare(b.name))
+        values: root.filterAndSortApps(DesktopEntries.applications.values, searchBox.text)
+    }
+
+    function normalize(text) {
+        return String(text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    }
+
+    function fieldScore(text, token, weight) {
+        const index = text.indexOf(token);
+        if (index < 0)
+            return -1;
+        if (text === token)
+            return weight + 100;
+        if (text.startsWith(token))
+            return weight + 60;
+        const wordBoundary = index === 0 || /[\s._-]/.test(text[index - 1]);
+        if (wordBoundary)
+            return weight + 35 - index * 0.1;
+        return weight + 10 - index * 0.5;
+    }
+
+    function filterAndSortApps(applications, query) {
+        const normalizedQuery = normalize(query);
+        const tokens = [...new Set(normalizedQuery.split(/\s+/).filter(Boolean))];
+        const fields = [["name", 100], ["genericName", 75], ["keywords", 65], ["comment", 40], ["categories", 30], ["id", 25]];
+        return [...applications].map(app => {
+            const normalizedName = normalize(app.name);
+            const searchable = fields.map(([key, weight]) => {
+                const value = app[key];
+                const text = normalize(Array.isArray(value) ? value.join(" ") : value);
+                return {
+                    text,
+                    weight
+                };
+            });
+            let score = 0;
+            for (const token of tokens) {
+                let best = -1;
+                for (const field of searchable) {
+                    best = Math.max(best, fieldScore(field.text, token, field.weight));
+                }
+                // All query words must match somewhere.
+                if (best < 0)
+                    return null;
+                score += best;
+            }
+            // Prefer matches against the complete application name.
+            if (normalizedQuery) {
+                if (normalizedName === normalizedQuery)
+                    score += 1000;
+                else if (normalizedName.startsWith(normalizedQuery))
+                    score += 400;
+                else if (normalizedName.includes(normalizedQuery))
+                    score += 150;
+            }
+            return {
+                app,
+                score
+            };
+        }).filter(result => result !== null).sort((a, b) => b.score - a.score || a.app.name.localeCompare(b.app.name)).map(result => result.app);
     }
 
     property var appsList: sortedApps.values

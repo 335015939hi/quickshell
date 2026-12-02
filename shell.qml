@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import qs.widgets
-import qs.applauncher
 
 ShellRoot {
     Bar {

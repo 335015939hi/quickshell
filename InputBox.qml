@@ -29,6 +29,10 @@ Row {
     property alias readOnly: editor.readOnly
     property alias selectByMouse: editor.selectByMouse
 
+    function forceActiveFocus() {
+        editor.forceActiveFocus();
+    }
+
     property int fontPixelSize: height - 2 * horizontalPadding
 
     signal edited(string value)
