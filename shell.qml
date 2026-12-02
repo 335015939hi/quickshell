@@ -7,10 +7,6 @@ import qs.widgets
 import qs.applauncher
 
 ShellRoot {
-    NotificationService {
-        id: notifications
-    }
-
     Bar {
         anchors.top: true
         anchors.right: true
@@ -46,11 +42,7 @@ ShellRoot {
         id: leftBar
     }
     Wallpaper {}
-    NotificationPopups {
-        notificationModel: notifications.trackedNotifications
-        background: Matugen.primary_a
-        foreground: Matugen.on_primary
-    }
+    Overlay {}
 
     IpcHandler {
         target: "bars"

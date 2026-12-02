@@ -8,18 +8,13 @@ import qs
 RowLayout {
     id: root
     property string brightnessDevice: "*"
-
-    readonly property var audio: Pipewire.defaultAudioSink.audio
-
-    PwObjectTracker {
-        objects: [Pipewire.defaultAudioSink]
-    }
+    property bool suspendAudioChangePopup: true
 
     IconButton {
         id: icon
         icon: {
-            let v = root.audio.volume;
-            if (root.audio.muted || v === 0) {
+            let v = Globals.audioVolume;
+            if (Globals.audioMuted || v === 0) {
                 return "audio-volume-muted";
             } else if (v <= 0.333) {
                 return "audio-volume-low";
@@ -32,9 +27,9 @@ RowLayout {
         }
     }
     ToggleSwitch {
-        checked: !root.audio.muted
+        checked: !Globals.audioMuted
         onCheck: function () {
-            root.audio.muted = !root.audio.muted;
+            Globals.audioMuted = !Globals.audioMuted;
         }
     }
     Item {
@@ -43,12 +38,20 @@ RowLayout {
     Slider {
         Layout.fillWidth: true
         height: icon.height / 2
-        progress: root.audio.muted ? 0 : root.audio.volume * 100
+        progress: Globals.audioMuted ? 0 : Globals.audioVolume * 100
         start: 0
         end: 100
         changeValue: function (v) {
-            root.audio.volume = v / 100;
-            root.audio.muted = v == 0;
+            Globals.audioVolume = v / 100;
+            Globals.audioMuted = v == 0;
         }
+    }
+    Component.onCompleted: {
+        if (root.suspendAudioChangePopup)
+            Globals.suspendAudioChangePopup++;
+    }
+    Component.onDestruction: {
+        if (root.suspendAudioChangePopup)
+            Globals.suspendAudioChangePopup--;
     }
 }

@@ -7,6 +7,7 @@ import qs
 RowLayout {
     id: root
     property string brightnessDevice: "*"
+    property bool suspendBrightnessChangePopup: true
 
     IconButton {
         id: icon
@@ -31,5 +32,13 @@ RowLayout {
         property string value: ""
         command: ["qs", "ipc", "call", "brightness", "set", value]
         running: false
+    }
+    Component.onCompleted: {
+        if (root.suspendBrightnessChangePopup)
+            Globals.suspendBrightnessChangePopup++;
+    }
+    Component.onDestruction: {
+        if (root.suspendBrightnessChangePopup)
+            Globals.suspendBrightnessChangePopup--;
     }
 }

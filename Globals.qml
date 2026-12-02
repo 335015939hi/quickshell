@@ -1,5 +1,6 @@
 pragma Singleton
 
+import Quickshell.Services.Pipewire
 import Quickshell
 import QtQuick
 import Quickshell.Networking
@@ -26,6 +27,8 @@ Singleton {
 
     //suspend hiding all slides. decrement this when mouse leaves slide
     property bool globalSuspendSlideAutohide: false
+    property int suspendBrightnessChangePopup: 0
+    property int suspendAudioChangePopup: 0
 
     //brightness
     property int brightnessValue: -1
@@ -72,6 +75,14 @@ Singleton {
     }
     //reset the brightness to previous value when changing power profiles
     property bool brightnessResetOnProfileChange: true
+
+    //audio
+    PwObjectTracker {
+        objects: [Pipewire.defaultAudioSink]
+    }
+    readonly property var audio: Pipewire.defaultAudioSink.audio
+    property bool audioMuted: audio.muted
+    property real audioVolume: audio.volume
 
     readonly property string networkIcon: {
         const devices = Networking.devices.values;
