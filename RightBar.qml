@@ -88,7 +88,6 @@ Slide {
                             horizontalAlignment: Text.AlignHCenter
                         }
                         Flow {
-                            Layout.fillHeight: true
                             Layout.fillWidth: true
                             Battery {
                                 pageStack: stack
@@ -102,12 +101,15 @@ Slide {
                                 pageTitle: title
                                 pageStack: stack
                             }
-                            Brightness {
-                                implicitWidth: defaultPageRoot.width
-                            }
-                            Audio {
-                                implicitWidth: defaultPageRoot.width
-                            }
+                        }
+                        Brightness {
+                            Layout.fillWidth: true
+                        }
+                        Audio {
+                            Layout.fillWidth: true
+                        }
+                        Item {
+                            Layout.fillHeight: true
                         }
                         Item {
                             Layout.fillWidth: true
