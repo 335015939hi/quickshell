@@ -108,6 +108,9 @@ Slide {
                         Audio {
                             Layout.fillWidth: true
                         }
+                        CaffeineWidget {
+                            Layout.fillWidth: true
+                        }
                         Item {
                             Layout.fillHeight: true
                         }
