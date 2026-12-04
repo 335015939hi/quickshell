@@ -108,7 +108,7 @@ ColumnLayout {
             width: root.currentPageView ? (root.currentPageView.configPage ? settingsButton.width : 0) : 0
             height: settingsButton.height
             anchors.right: parent.right
-            color: transparent
+            color: "transparent"
             Behavior on width {
                 NumberAnimation {
                     duration: Globals.animationTime
