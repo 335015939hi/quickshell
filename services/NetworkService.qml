@@ -1,7 +1,5 @@
 pragma Singleton
 
-import Quickshell.Services.Notifications
-import Quickshell.Services.Pipewire
 import Quickshell
 import QtQuick
 import Quickshell.Networking
@@ -9,22 +7,33 @@ import Quickshell.Io
 
 Singleton {
     id: root
-    readonly property string icon: {
-        const devices = Networking.devices.values;
 
-        const wired = devices.find(d => d.type === DeviceType.Wired && d.connected);
+    property int nmcliMonitorOn: 0//increment when your network thing becomes active, decrement when exit
+    readonly property string connectionDisplayName: primaryConnectionName == "" ? "Not connected" : primaryConnectionName
+    property string primaryConnectionName: ""
+    property string icon: primaryConnection ? connectionTypeToIcon(primaryConnection["connection.type"], primaryConnection.activated) : "network-disconnect"
+    property var primaryConnection: null
 
-        if (wired)
-            return "network-wired-activated-symbolic";
-
-        const wifi = devices.find(d => d.type === DeviceType.Wifi && d.connected);
-
-        if (wifi) {
-            const network = wifi.networks.values.find(n => n.connected);
-            return getWifiSignalIcon(network ? network.signalStrength : 1);
+    Process {
+        id: nmcliMonitor
+        running: root.nmcliMonitorOn > 0
+        command: ["nmcli", "monitor"]
+        stdout: SplitParser {
+            onRead: {
+                refreshRateLimit.restart();
+            }
         }
+    }
 
-        return "network-wireless-disconnected-symbolic";
+    function connectionTypeToIcon(s, a) {
+        switch (s) {
+        case "802-3-ethernet":
+            return a ? "network-wired" : "network-wired-unavailable";
+        case "802-11-wireless":
+            return a ? "network-wireless" : "network-wireless-disconnected";
+        default:
+            return a ? "network-connect" : "network-disconnect";
+        }
     }
     function getWifiSignalIcon(strength) {
         if (strength >= 0.80)
@@ -37,78 +46,176 @@ Singleton {
             return "network-wireless-connected-25-symbolic";
         return "network-wireless-connected-00-symbolic";
     }
-
-    readonly property string networkName: {
-        const device = Networking.devices.values.find(d => d.connected);
-        if (!device)
-            return "Disconnected";
-        //if (device.type === DeviceType.Wifi) {
-        const network = device.networks.values.find(n => n.connected);
-        if (network)
-            return network.name;
-        //}
-        return device.name;
+    function splitColonEscape(s) {
+        let r = [];
+        let str = '';
+        for (let i = 0; i < s.length; i++) {
+            let c = s[i];
+            if (c == '\\') {
+                i++;
+                str += s[i];
+            } else if (c == ':') {
+                r.push(str);
+                str = '';
+            } else {
+                str += c;
+            }
+        }
+        r.push(str);
+        return r;
     }
 
-    readonly property var activeNetworkDevice: Networking.devices.values.find(d => d.connected) ?? null
-
-    property var ipv4: null
-    property var ipv6: null
-    property bool ipRefreshPending: false
-
-    function ipRefreshAddress() {
-        // Queue another refresh if one is already running.
-        if (ipAddressProc.running) {
-            ipRefreshPending = true;
-            return;
+    property int refreshStage: 0
+    function clearState() {
+        root.primaryConnectionPath = "";
+        root.primaryConnectionName = "";
+        root.primaryConnection = null;
+        root.nmcliConnectionsListTemp = [];
+        root.nmcliConnectionsList = [];
+    }
+    function refresh() {
+        if (root.refreshStage == 0) {
+            root.refreshStage = 1;
+            nmcliGetPrimaryPart1.running = true;
+        } else if (root.refreshStage == 2) {
+            nmcliGetConnections.running = true;
+            root.refreshStage = 3;
+        } else if (root.refreshStage >= 4) {
+            root.refreshStage = 0;
+            root.refreshFinished();
         }
-        if (!activeNetworkDevice) {
-            ipv4 = null;
-            ipv6 = null;
-            return;
+    }
+    signal refreshFinished
+    Timer {
+        id: refreshRateLimit
+        interval: Globals.animationTime
+        running: false
+        onTriggered: {
+            root.refresh();
         }
-        ipRefreshPending = false;
-        ipAddressProc.command = ["ip", "-o", "addr", "show", "scope", "global", "dev", activeNetworkDevice.name];
-        ipAddressProc.running = true;
     }
 
-    // Refresh whenever the active device changes.
-    onActiveNetworkDeviceChanged: ipRefreshAddress()
+    property string primaryConnectionPath: ""
 
-    // Fetch both IPv4 and IPv6 addresses.
+    property var nmcliConnectionsList: []
+    property var nmcliConnectionsListTemp: []
     Process {
-        id: ipAddressProc
+        id: nmcliGetConnections
+        command: ["nmcli", "-t", "connection", "show"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let connections = text.split(/\r?\n/).filter(Boolean);
+                for (let i = 0; i < connections.length; i++) {
+                    let con = root.splitColonEscape(connections[i]);
+                    connections[i] = con[0];
+                }
+                root.nmcliConnectionsListTemp = connections;
+                //root.nmcliConnectionsList = [];
+                if (root.nmcliConnectionsListTemp.length > 0) {
+                    nmcliGetConnectionDetails.index = 0;
+                    nmcliGetConnectionDetails.running = true;
+                } else {
+                    root.nmcliConnectionsList = [];
+                    root.refreshStage = 4;
+                    root.refresh();
+                }
+            }
+        }
+    }
+    Process {
+        id: nmcliGetConnectionDetails
+        property int index: 0
+        command: ["nmcli", "-t", "connection", "show", root.nmcliConnectionsListTemp[nmcliGetConnectionDetails.index]]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let data = text.endsWith('\n') ? text.slice(0, -1) : text;
+                data = data.split('\n');
+                var details = {};
+                for (let i = 0; i < data.length; i++) {
+                    let s = data[i];
+                    let colon = s.indexOf(':');
+                    let key = [s.slice(0, colon), s.slice(colon + 1, s.length)];
+                    details[key[0]] = key[1];
+                }
 
-        command: []
+                details.activated = details["GENERAL.STATE"] == "activated";
+                details.icon = root.connectionTypeToIcon(details["connection.type"], details.activated);
+
+                root.nmcliConnectionsListTemp[nmcliGetConnectionDetails.index] = details;
+                if (details["GENERAL.DBUS-PATH"] == root.primaryConnectionPath) {
+                    root.primaryConnection = details;
+                }
+
+                if (nmcliGetConnectionDetails.index < root.nmcliConnectionsListTemp.length - 1) {
+                    nmcliGetConnectionDetails.index++;
+                    nmcliGetConnectionDetails.running = true;
+                } else {
+                    root.nmcliConnectionsList = root.nmcliConnectionsListTemp;
+                    root.refreshStage = 4;
+                    root.refresh();
+                }
+            }
+        }
+    }
+
+    // Get the PrimaryConnection object path
+    Process {
+        id: nmcliGetPrimaryPart1
+        running: false
+        command: ["busctl", "--system", "get-property", "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager", "org.freedesktop.NetworkManager", "PrimaryConnection"]
 
         stdout: StdioCollector {
             onStreamFinished: {
-                const ipv4Match = text.match(/\binet\s+([^/\s]+)/);
-                const ipv6Match = text.match(/\binet6\s+([^/\s]+)/);
-                root.ipv4 = ipv4Match ? ipv4Match[1] : null;
-                root.ipv6 = ipv6Match ? ipv6Match[1] : null;
-            }
-        }
-        onExited: {
-            if (root.ipRefreshPending) {
-                root.ipRefreshPending = false;
-                root.ipRefreshAddress();
+                const output = this.text.trim();
+                const match = output.match(/^o "([^"]+)"$/);
+                if (!match || match[1] === "/") {
+                    root.primaryConnectionPath = "";
+                    root.primaryConnectionName = "";
+                    root.primaryConnection = null;
+                    root.refreshStage = 2;
+                    root.refresh();
+
+                    return;
+                }
+                const path = match[1];
+                // Avoid querying the same connection repeatedly
+                if (path === root.primaryConnectionPath && root.primaryConnectionName !== "") {
+                    nmcliGetPrimaryPart2.exec(["busctl", "--system", "get-property", "org.freedesktop.NetworkManager", path, "org.freedesktop.NetworkManager.Connection.Active", "Id"]);
+                    return;
+                }
+                root.primaryConnectionName = "";
+                root.primaryConnectionPath = path;
+                nmcliGetPrimaryPart2.exec(["busctl", "--system", "get-property", "org.freedesktop.NetworkManager", path, "org.freedesktop.NetworkManager.Connection.Active", "Id"]);
             }
         }
     }
 
-    // Listen for address changes.
+    // Resolve the connection's human-readable ID
     Process {
-        id: ipAddressMonitor
-
-        command: ["ip", "monitor", "address"]
-        running: true
-
-        // Take the initial snapshot after the monitor process starts.
-        onStarted: root.ipRefreshAddress()
-
-        stdout: SplitParser {
-            onRead: data => root.ipRefreshAddress()
+        id: nmcliGetPrimaryPart2
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const output = this.text.trim();
+                if (!output.startsWith("s ")) {
+                    root.primaryConnectionName = "";
+                    root.refreshStage = 2;
+                    root.refresh();
+                    return;
+                }
+                try {
+                    root.primaryConnectionName = JSON.parse(output.slice(2));
+                } catch (e) {
+                    root.primaryConnectionName = "";
+                    console.warn("Failed to parse connection ID:", output);
+                }
+                root.refreshStage = 2;
+                root.refresh();
+            }
         }
+    }
+
+    Component.onCompleted: {
+        root.refresh();
     }
 }

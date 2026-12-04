@@ -5,11 +5,12 @@ import Quickshell.Io
 import QtQuick.Layouts
 import QtQuick.Controls
 import qs
+import qs.services
 
 PageView {
     id: root
-    title:"Network"
-    component:Component {
+    title: "Network"
+    component: Component {
         id: controlsRootPage
         ScrollView {
             id: controlsRoot
@@ -21,6 +22,18 @@ PageView {
             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
             readonly property bool hasWifiDevice: Networking.devices.values.some(device => device.type === DeviceType.Wifi)
+
+            Component.onCompleted: {
+                setWifiScanning(visible);
+
+                NetworkService.nmcliMonitorOn++;
+                NetworkService.refresh();
+            }
+            Component.onDestruction: {
+                setWifiScanning(false);
+
+                NetworkService.nmcliMonitorOn--;
+            }
 
             function setWifiScanning(enabled) {
                 const shouldScan = enabled && Networking.wifiEnabled && controlsRoot.visible;
@@ -43,8 +56,6 @@ PageView {
             }
 
             onVisibleChanged: setWifiScanning(visible)
-            Component.onCompleted: setWifiScanning(visible)
-            Component.onDestruction: setWifiScanning(false)
 
             Timer {
                 id: wifiScanRestartTimer
@@ -102,7 +113,7 @@ PageView {
                         anchors.centerIn: parent
 
                         Icon {
-                            icon: Globals.networkIcon
+                            icon: NetworkService.primaryConnection ? NetworkService.primaryConnection.icon : ""
                         }
                         Item {
                             width: Globals.spacing
@@ -112,20 +123,20 @@ PageView {
                             Layout.fillWidth: true
                             Row {
                                 Text {
-                                    text: "Network: " + Globals.networkName
+                                    text: "Network: " + (NetworkService.primaryConnection ? NetworkService.primaryConnection["connection.id"] : "")
                                     color: Matugen.on_surface
                                 }
                             }
                             Row {
                                 Text {
                                     color: Matugen.on_surface
-                                    text: "IPv4: " + (Globals.ipv4 ? Globals.ipv4 : "Not configured")
+                                    text: "IPv4: " + (NetworkService.primaryConnection ? NetworkService.primaryConnection["IP4.ADDRESS[1]"] : "")
                                 }
                             }
                             Row {
                                 Text {
                                     color: Matugen.on_surface
-                                    text: "IPv6: " + (Globals.ipv6 ? Globals.ipv6 : "Not configured")
+                                    text: "IPv6: " + (NetworkService.primaryConnection ? NetworkService.primaryConnection["IP6.ADDRESS[1]"] : "")
                                 }
                             }
                         }
@@ -192,7 +203,7 @@ PageView {
                                         width: parent.width - 2 * Globals.spacing
                                         spacing: Globals.spacing
                                         Icon {
-                                            icon: Globals.getWifiSignalIcon(modelData.signalStrength)
+                                            icon: NetworkService.getWifiSignalIcon(modelData.signalStrength)
                                         }
 
                                         ColumnLayout {
@@ -239,154 +250,61 @@ PageView {
                     color: Matugen.primary
                     Layout.alignment: Qt.AlignHCenter
                 }
-                Repeater {
-                    id: nmcliConnectionsView
-                    model: controlsRoot.nmcliConnectionsList
+                Rectangle {
                     width: controls.width
-                    delegate: HoverArea {
-                        required property var modelData
-                        implicitWidth: controls.width
-                        implicitHeight: nmcliConnectionsViewRow.implicitHeight + 2 * controls.spacing
-                        RowLayout {
-                            id: nmcliConnectionsViewRow
-                            width: parent.width - 2 * Globals.spacing
-                            anchors.centerIn: parent
-                            spacing: 0
-                            Icon {
-                                id: nmcliConnectionsItemIcon
-                                icon: modelData.icon
-                            }
-                            Text {
-                                text: modelData["connection.id"]
-                                color: Matugen.on_surface
-                            }
-                            Item {
-                                Layout.fillWidth: true
-                            }
-                            IconButton {
-                                icon: modelData.activated ? "network-disconnect" : "network-connect"
-                                tooltip: modelData.activated ? "Disconnect" : "Connect"
-                                hoverColor: Matugen.primary_a
+                    height: nmcliConnectionsColumn.implicitHeight
+                    Behavior on height {
+                            NumberAnimation {
+                                duration: Globals.animationTime
+                                easing.type: Easing.InOutCubic
+                        }
+                    }
+                    color: "transparent"
+                    clip: true
+                    ColumnLayout {
+                        id: nmcliConnectionsColumn
+
+                        Repeater {
+                            id: nmcliConnectionsView
+                            model:NetworkService.nmcliConnectionsList
+                            width: controls.width
+                            delegate: HoverArea {
+                                required property var modelData
+                                implicitWidth: controls.width
+                                implicitHeight: nmcliConnectionsViewRow.implicitHeight + 2 * controls.spacing
+                                RowLayout {
+                                    id: nmcliConnectionsViewRow
+                                    width: parent.width - 2 * Globals.spacing
+                                    anchors.centerIn: parent
+                                    spacing: 0
+                                    Icon {
+                                        id: nmcliConnectionsItemIcon
+                                        icon: modelData.icon
+                                    }
+                                    Text {
+                                        text: modelData["connection.id"]
+                                        color: Matugen.on_surface
+                                    }
+                                    Item {
+                                        Layout.fillWidth: true
+                                    }
+                                    IconButton {
+                                        id: nmcliConnectionsMenuIcon
+                                        hoverColor: Matugen.primary_a
+                                        icon: "document-edit"
+                                        tooltip: "Edit this connection"
+                                    }
+                                }
+                                tooltip: modelData.activated ? "Connected" : "Not connected"
                                 onClicked: controlsRoot.toggleNmcliConnection(modelData)
                             }
-                            IconButton {
-                                id: nmcliConnectionsMenuIcon
-                                hoverColor: Matugen.primary_a
-                                icon: "overflow-menu"
-                                tooltip: "More actions"
-                            }
                         }
-                        onClicked: controlsRoot.toggleNmcliConnection(modelData)
                     }
                 }
             }
 
             function toggleNmcliConnection(con) {
-                console.log(con["connection.id"]);
                 Quickshell.execDetached(["nmcli", "connection", con.activated ? "down" : "up", con["connection.id"]]);
-            }
-
-            property var nmcliConnectionsList: []
-            property var nmcliConnectionsListTemp: []
-
-            function splitColonEscape(s) {
-                let r = [];
-                let str = '';
-                for (let i = 0; i < s.length; i++) {
-                    let c = s[i];
-                    if (c == '\\') {
-                        i++;
-                        str += s[i];
-                    } else if (c == ':') {
-                        r.push(str);
-                        str = '';
-                    } else {
-                        str += c;
-                    }
-                }
-                r.push(str);
-                return r;
-            }
-            function connectionTypeToIcon(s, a) {
-                switch (s) {
-                case "802-3-ethernet":
-                    return a ? "network-wired" : "network-wired-unavailable";
-                case "802-11-wireless":
-                    return !a ? "network-wireless" : "network-wireless-disconnected";
-                default:
-                    return a ? "network-connect" : "network-disconnect";
-                }
-            }
-            property bool reloadNmcliConnections: true
-            Process {
-                id: nmcliGetConnections
-                command: ["nmcli", "-t", "connection", "show"]
-                running: true
-                onStarted: {
-                    controlsRoot.reloadNmcliConnections = true;
-                }
-                stdout: StdioCollector {
-                    onStreamFinished: {
-                        console.log("connection.id");
-                        let connections = text.endsWith('\n') ? text.slice(0, -1) : text;
-                        connections = connections.split('\n');
-                        for (let i = 0; i < connections.length; i++) {
-                            let con = controlsRoot.splitColonEscape(connections[i]);
-                            connections[i] = con[0];
-                        }
-                        controlsRoot.nmcliConnectionsListTemp = connections;
-                        controlsRoot.nmcliConnectionsList = [];
-                        if (controlsRoot.nmcliConnectionsListTemp.length > 0) {
-                            nmcliGetConnectionDetails.index = 0;
-                            nmcliGetConnectionDetails.running = true;
-                        }
-                    }
-                }
-            }
-            Process {
-                id: nmcliGetConnectionDetails
-                property int index: 0
-                command: ["nmcli", "-t", "connection", "show", controlsRoot.nmcliConnectionsListTemp[nmcliGetConnectionDetails.index]]
-                running: false
-                stdout: StdioCollector {
-                    onStreamFinished: {
-                        let data = text.endsWith('\n') ? text.slice(0, -1) : text;
-                        data = data.split('\n');
-                        var details = {};
-                        for (let i = 0; i < data.length; i++) {
-                            let s = data[i];
-                            let colon = s.indexOf(':');
-                            let key = [s.slice(0, colon), s.slice(colon + 1, s.length)];
-                            details[key[0]] = key[1];
-                        }
-
-                        details.activated = details["GENERAL.STATE"] == "activated";
-                        details.icon = controlsRoot.connectionTypeToIcon(details["connection.type"], details.activated);
-
-                        controlsRoot.nmcliConnectionsListTemp[nmcliGetConnectionDetails.index] = details;
-
-                        if (nmcliGetConnectionDetails.index < controlsRoot.nmcliConnectionsListTemp.length - 1) {
-                            nmcliGetConnectionDetails.index++;
-                            nmcliGetConnectionDetails.running = true;
-                        } else {
-                            controlsRoot.nmcliConnectionsList = controlsRoot.nmcliConnectionsListTemp;
-                            controlsRoot.reloadNmcliConnections = false;
-                        }
-                    }
-                }
-            }
-            Process {
-                id: nmcliMonitor
-                running: true
-                command: ["nmcli", "monitor"]
-                stdout: SplitParser {
-                    onRead: {
-                        if (!controlsRoot.reloadNmcliConnections) {
-                            controlsRoot.reloadNmcliConnections = true;
-                            nmcliGetConnections.running = true;
-                        }
-                    }
-                }
             }
         }
     }

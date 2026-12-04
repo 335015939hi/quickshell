@@ -11,7 +11,7 @@ IconButton {
     id: root
     property PageStack pageStack: null
     icon: NetworkService.icon
-    text: NetworkService.networkName
+    text: NetworkService.connectionDisplayName
     textColor: Matugen.on_surface
     tooltip: {
         const network = Networking.devices.values;
