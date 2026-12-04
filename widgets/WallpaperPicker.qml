@@ -14,7 +14,6 @@ IconButton {
     property int cardHeight: 132
 
     required property PageStack pageStack
-    property CrossFadeText pageTitle: null
 
     readonly property int columnCount: Math.max(1, cardsPerRow)
 

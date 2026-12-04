@@ -38,40 +38,14 @@ Slide {
         active: !root.fullyHidden || root.expanded || root.preparing
 
         sourceComponent: Component {
-            Item {
+            PageStack {
+                id: stack
                 anchors.fill: parent
-                ColumnLayout {
-                    anchors.fill: parent
-                    RowLayout {
-                        IconButton {
-                            id: goBackButton
-                            icon: "go-previous"
-                            onClicked: {
-                                if (stack.depth <= 1) {
-                                    root.expanded = false;
-                                } else {
-                                    stack.pop();
-                                }
-                            }
-                        }
-                        CrossFadeText {
-                            id: title
-                            font.pixelSize: goBackButton.height / 2
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: width
-                            color: Matugen.on_surface
-                        }
-                    }
-                    //view
-                    PageStack {
-                        id: stack
-                        Layout.fillHeight: true
-                        Layout.fillWidth: true
-                        initialPageView: defaultPageView
-                        onBusyChanged: {
-                            root.suspendAutoHide = stack.busy;
-                        }
-                    }
+                Layout.fillHeight: true
+                Layout.fillWidth: true
+                initialPageView: defaultPageView
+                onBusyChanged: {
+                    root.suspendAutoHide = stack.busy;
                 }
 
                 PageView {
@@ -97,7 +71,6 @@ Slide {
                                     pageStack: stack
                                 }
                                 WallpaperPicker {
-                                    pageTitle: title
                                     pageStack: stack
                                 }
                                 BluetoothButton {}
@@ -205,9 +178,6 @@ Slide {
                                         }
                                     }
                                 }
-                            }
-                            StackView.onActivating: {
-                                title.text = "";
                             }
                         }
                     }
