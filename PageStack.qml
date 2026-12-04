@@ -12,11 +12,13 @@ ColumnLayout {
     function pushPageView(page: PageView) {
         stack.push(page.component);
         title.text = page.title;
+        page.pageStack = root;
         root.pageViewList.push(page);
     }
     function popPageView() {
         stack.pop();
         root.pageViewList.pop();
+        page.pageStack = null;
         title.text = root.currentPageView ? root.currentPageView.title : "";
     }
     property PageView initialPageView: null
@@ -81,7 +83,7 @@ ColumnLayout {
 
     Item {
         Layout.fillWidth: true
-        height: goBackIcon.height
+        height: settingsButton.height
         IconButton {
             id: goBackIcon
             icon: "go-previous"
@@ -102,9 +104,21 @@ ColumnLayout {
             color: Matugen.on_surface
             sizeChangeAnimation: false
         }
-        IconButton {
-            icon: "settings-configure"
+        Rectangle {
+            width: root.currentPageView ? (root.currentPageView.configPage ? settingsButton.width : 0) : 0
+            height: settingsButton.height
             anchors.right: parent.right
+            color: transparent
+            Behavior on width {
+                NumberAnimation {
+                    duration: Globals.animationTime
+                    easing.type: Easing.InOutCubic
+                }
+            }
+            IconButton {
+                id: settingsButton
+                icon: "settings-configure"
+            }
         }
     }
 
