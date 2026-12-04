@@ -63,49 +63,6 @@ Singleton {
     property int suspendAudioChangePopup: 0
     property int suspendNotificationPopup: 0
 
-    //brightness
-    property int brightnessValue: -1
-    property bool brightnessChanged: true
-    Process {
-        id: brightnessGet
-        running: root.brightnessChanged
-        command: ["brightnessctl", "-m"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.brightnessChanged = false;
-                const line = text.trim().split(/\r?\n/)[0];
-                const fields = line ? line.split(",") : [];
-                // brightnessctl -m: device,class,current,percentage,max
-                let p = Number(fields[3].replace("%", ""));
-                if (Number.isFinite(p)) {
-                    root.brightnessValue = p;
-                } else {
-                    console.warn("Failed to read brightness:", text);
-                    return;
-                }
-            }
-        }
-    }
-    Process {
-        id: brightnessSet
-        property string newBrightness: ""
-        running: false
-        command: ["brightnessctl", "s", newBrightness]
-        onExited: function (exitCode, exitStatus) {
-            if (exitCode === 0) {
-                root.brightnessChanged = true;
-            } else {
-                console.warn("brightnessctl failed:", exitCode);
-            }
-        }
-    }
-    IpcHandler {
-        target: "brightness"
-        function set(v: string) {
-            brightnessSet.newBrightness = v;
-            brightnessSet.running = true;
-        }
-    }
     //reset the brightness to previous value when changing power profiles
     property bool brightnessResetOnProfileChange: true
 

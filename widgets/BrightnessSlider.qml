@@ -3,6 +3,7 @@ import Quickshell.Io
 import QtQuick.Layouts
 import QtQuick
 import qs
+import qs.services
 
 RowLayout {
     id: root
@@ -19,7 +20,7 @@ RowLayout {
     Slider {
         Layout.fillWidth: true
         height: icon.height / 2
-        progress: Globals.brightnessValue
+        progress: BrightnessService.brightnessValue
         start: 0
         end: 100
         changeValue: function (v) {

@@ -103,7 +103,7 @@ Slide {
                                 }
                                 BluetoothButton {}
                             }
-                            Brightness {
+                            BrightnessSlider {
                                 Layout.fillWidth: true
                             }
                             Audio {

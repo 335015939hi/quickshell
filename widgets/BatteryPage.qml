@@ -97,7 +97,7 @@ PageView {
                     }
                 }
             }
-            Brightness {
+            BrightnessSlider {
                 Layout.fillWidth: true
             }
             HoverArea {
@@ -189,16 +189,15 @@ PageView {
                 repeat: false
                 onTriggered: {
                     if (Globals.brightnessResetOnProfileChange) {
-                        console.log(Globals.brightnessValue);
                         brightnessResetProc.running = true;
                     } else {
-                        Globals.brightnessChanged = true;
+                        BrightnessService.brightnessChanged = true;
                     }
                 }
             }
             Process {
                 id: brightnessResetProc
-                command: ["qs", "ipc", "call", "brightness", "set", Globals.brightnessValue + "%"]
+                command: ["qs", "ipc", "call", "brightness", "set", BrightnessService.brightnessValue + "%"]
                 running: false
             }
 

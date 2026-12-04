@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import qs
+import qs.services
 import qs.widgets
 
 PanelWindow {
@@ -85,7 +86,7 @@ PanelWindow {
                         }
                     }
 
-                    Brightness {
+                    BrightnessSlider {
                         id: brightness
                         suspendBrightnessChangePopup: false
                         //implicitHeight: 20
@@ -123,14 +124,17 @@ PanelWindow {
     }
 
     Connections {
-        target: Globals
-
+        target: BrightnessService
         function onBrightnessValueChanged() {
             if (Globals.suspendBrightnessChangePopup <= 0) {
                 root.showBrightness = true;
                 root.expand();
             }
         }
+    }
+    Connections {
+        target: Globals
+
         function onAudioVolumeChanged() {
             if (Globals.suspendAudioChangePopup <= 0) {
                 root.showVolume = true;
