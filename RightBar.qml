@@ -93,8 +93,7 @@ Slide {
                                 Battery {
                                     pageStack: stack
                                 }
-                                NetworkControl {
-                                    pageTitle: title
+                                NetworkButton {
                                     pageStack: stack
                                 }
                                 WallpaperPicker {

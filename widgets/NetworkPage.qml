@@ -6,37 +6,10 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import qs
 
-IconButton {
+PageView {
     id: root
-    property PageStack pageStack: null
-    property CrossFadeText pageTitle: null
-    icon: Globals.networkIcon
-    text: Globals.networkName
-    textColor: Matugen.on_surface
-    tooltip: {
-        const network = Networking.devices.values;
-        if (!network) {
-            return "No network connected";
-        }
-        var result = "";
-        var device = network.find(d => d.connected);
-        if (device) {
-            result += "Interface: " + device.name + "\n";
-        }
-        if (Globals.ipv4) {
-            result += "IPv4: " + Globals.ipv4 + "\n";
-        }
-        if (Globals.ipv6) {
-            result += "IPv6:" + Globals.ipv6 + "\n";
-        }
-        return result.trim();
-    }
-    onClicked: {
-        if (root.pageStack) {
-            pageStack.push(controlsRootPage);
-        }
-    }
-    Component {
+    title:"Network"
+    component:Component {
         id: controlsRootPage
         ScrollView {
             id: controlsRoot
@@ -413,11 +386,6 @@ IconButton {
                             nmcliGetConnections.running = true;
                         }
                     }
-                }
-            }
-            StackView.onActivating: {
-                if (root.pageTitle) {
-                    root.pageTitle.text = "Network";
                 }
             }
         }
