@@ -44,10 +44,11 @@ Item {
 
     Rectangle {
         color: "transparent"
-        clip: true
+        clip: root.sizeChangeAnimation
         anchors.fill: parent
         Text {
             id: first
+            anchors.centerIn: parent
             text: root.text
             opacity: root.firstEnabled ? 1 : 0
             Behavior on opacity {
@@ -59,6 +60,7 @@ Item {
         }
         Text {
             id: second
+            anchors.centerIn: parent
             color: first.color
             font: first.font
             opacity: root.firstEnabled ? 0 : 1
