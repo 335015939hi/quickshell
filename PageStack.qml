@@ -1,0 +1,119 @@
+import QtQuick
+import QtQml
+import QtQuick.Controls
+import QtQuick.Layouts
+import qs
+
+ColumnLayout {
+    id: root
+
+    signal exit
+
+    function pushPageView(page: PageView) {
+        stack.push(page.component);
+        title.text = page.title;
+        root.pageViewList.push(page);
+    }
+    function popPageView() {
+        stack.pop();
+        root.pageViewList.pop();
+        title.text = root.currentPageView ? root.currentPageView.title : "";
+    }
+    property PageView initialPageView: null
+    Component.onCompleted: {
+        if (root.initialPageView) {
+            //root.pushPageView(initialPageView);
+        }
+    }
+    property var pageViewList: []//internal use, do not write exterally
+    readonly property int pageViewDepth: pageViewList.length
+    readonly property PageView currentPageView: root.pageViewDepth > 0 ? root.pageViewList[root.pageViewDepth - 1] : null
+
+    //stackview aliases
+    property alias busy: stack.busy
+    property alias currentItem: stack.currentItem
+    property alias depth: stack.depth
+    property alias empty: stack.empty
+    property alias initialItem: stack.initialItem
+    property alias pushEnter: stack.pushEnter
+    property alias pushExit: stack.pushExit
+    property alias popEnter: stack.popEnter
+    property alias popExit: stack.popExit
+    property alias replaceEnter: stack.replaceEnter
+    property alias replaceExit: stack.replaceExit
+    function push() {
+        pageViewList.push(null);
+        return stack.push.apply(stack, arguments);
+    }
+    function pop() {
+        return stack.pop.apply(stack, arguments);
+    }
+    function replace() {
+        return stack.replace.apply(stack, arguments);
+    }
+    function clear() {
+        return stack.clear.apply(stack, arguments);
+    }
+    function get() {
+        return stack.get.apply(stack, arguments);
+    }
+    function find() {
+        return stack.find.apply(stack, arguments);
+    }
+    function pushItem() {
+        return stack.pushItem.apply(stack, arguments);
+    }
+    function pushItems() {
+        return stack.pushItems.apply(stack, arguments);
+    }
+    function popCurrentItem() {
+        return stack.popCurrentItem.apply(stack, arguments);
+    }
+    function popToIndex() {
+        return stack.popToIndex.apply(stack, arguments);
+    }
+    function popToItem() {
+        return stack.popToItem.apply(stack, arguments);
+    }
+    function replaceCurrentItem() {
+        return stack.replaceCurrentItem.apply(stack, arguments);
+    }
+
+    Item {
+        Layout.fillWidth: true
+        height: goBackIcon.height
+        IconButton {
+            id: goBackIcon
+            icon: "go-previous"
+            anchors.left: parent.left
+            onClicked: {
+                if (stack.depth <= 1) {
+                    root.exit();
+                } else {
+                    root.popPageView();
+                }
+            }
+        }
+        CrossFadeText {
+            id: title
+            anchors.centerIn: parent
+            font.pixelSize: parent.height / 2
+            text: root.initialPageView ? root.initialPageView.title : ""
+            color: Matugen.on_surface
+            sizeChangeAnimation: false
+        }
+        IconButton {
+            icon: "settings-configure"
+            anchors.right: parent.right
+        }
+    }
+
+    StackView {
+        id: stack
+
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+
+        initialItem: root.initialPageView.component
+    }
+}

@@ -8,7 +8,7 @@ import qs
 
 IconButton {
     id: root
-    property var pageStack: null
+    property PageStack pageStack: null
     property CrossFadeText pageTitle: null
     icon: Globals.networkIcon
     text: Globals.networkName

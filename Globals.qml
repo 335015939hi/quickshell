@@ -366,49 +366,4 @@ Singleton {
                 memoryPoll.running = true;
         }
     }
-
-    //machine specific code
-    //system76 charging thresholds
-    property int chargeThresholdStart
-    property int chargeThresholdEnd
-    Process {
-        id: system76ChargeThresholdReader
-        command: ["system76-power", "charge-thresholds"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const output = this.text;
-                const start = output.match(/^Start:\s*(\d+)/m);
-                const end = output.match(/^End:\s*(\d+)/m);
-                if (start && end) {
-                    root.chargeThresholdStart = Number(start[1]);
-                    root.chargeThresholdEnd = Number(end[1]);
-                } else {
-                    console.warn("Failed to parse charging thresholds:", output);
-                }
-            }
-        }
-        onExited: (code, status) => {
-            if (code !== 0)
-                console.warn("Failed to read charging thresholds");
-        }
-    }
-    Process {
-        id: system76ChargeThresholdSetter
-        property int newStart
-        property int newEnd
-        command: ["system76-power", "charge-thresholds", newStart + "", newEnd + ""]
-        running: false
-        onExited: {
-            system76ChargeThresholdReader.running = true;
-        }
-    }
-    IpcHandler {
-        target: "charge-thresholds"
-        function set(start: int, end: int) {
-            system76ChargeThresholdSetter.newStart = start;
-            system76ChargeThresholdSetter.newEnd = end;
-            system76ChargeThresholdSetter.running = true;
-        }
-    }
 }
