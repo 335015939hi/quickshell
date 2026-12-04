@@ -106,7 +106,7 @@ Slide {
                             BrightnessSlider {
                                 Layout.fillWidth: true
                             }
-                            Audio {
+                            AudioSlider {
                                 Layout.fillWidth: true
                             }
                             CaffeineWidget {

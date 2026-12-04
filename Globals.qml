@@ -66,14 +66,6 @@ Singleton {
     //reset the brightness to previous value when changing power profiles
     property bool brightnessResetOnProfileChange: true
 
-    //audio
-    PwObjectTracker {
-        objects: [Pipewire.defaultAudioSink]
-    }
-    readonly property var audio: Pipewire.defaultAudioSink.audio
-    property bool audioMuted: audio.muted
-    property real audioVolume: audio.volume
-
     readonly property string networkIcon: {
         const devices = Networking.devices.values;
 

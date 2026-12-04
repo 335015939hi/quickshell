@@ -4,17 +4,17 @@ import Quickshell.Services.Pipewire
 import QtQuick.Layouts
 import QtQuick
 import qs
+import qs.services
 
 RowLayout {
     id: root
-    property string brightnessDevice: "*"
     property bool suspendAudioChangePopup: true
 
     IconButton {
         id: icon
         icon: {
-            let v = Globals.audioVolume;
-            if (Globals.audioMuted || v === 0) {
+            let v = AudioService.volume;
+            if (AudioService.muted || v === 0) {
                 return "audio-volume-muted";
             } else if (v <= 0.333) {
                 return "audio-volume-low";
@@ -27,9 +27,9 @@ RowLayout {
         }
     }
     ToggleSwitch {
-        checked: !Globals.audioMuted
+        checked: !AudioService.muted
         onCheck: function () {
-            Globals.audioMuted = !Globals.audioMuted;
+            AudioService.muted = !AudioService.muted;
         }
     }
     Item {
@@ -38,12 +38,12 @@ RowLayout {
     Slider {
         Layout.fillWidth: true
         height: icon.height / 2
-        progress: Globals.audioMuted ? 0 : Globals.audioVolume * 100
+        progress: AudioService.muted ? 0 : AudioService.volume * 100
         start: 0
         end: 100
         changeValue: function (v) {
-            Globals.audioVolume = v / 100;
-            Globals.audioMuted = v == 0;
+            AudioService.volume = v / 100;
+            AudioService.muted = v == 0;
         }
     }
     Component.onCompleted: {

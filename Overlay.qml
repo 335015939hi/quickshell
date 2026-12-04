@@ -105,7 +105,7 @@ PanelWindow {
                         }
                     }
 
-                    Audio {
+                    AudioSlider {
                         id: audio
                         suspendAudioChangePopup: false
                         anchors.fill: parent
@@ -133,15 +133,15 @@ PanelWindow {
         }
     }
     Connections {
-        target: Globals
+        target: AudioService
 
-        function onAudioVolumeChanged() {
+        function onVolumeChanged() {
             if (Globals.suspendAudioChangePopup <= 0) {
                 root.showVolume = true;
                 root.expand();
             }
         }
-        function onAudioMutedChanged() {
+        function onMutedChanged() {
             if (Globals.suspendAudioChangePopup <= 0) {
                 root.showVolume = true;
                 root.expand();
