@@ -13,23 +13,26 @@ ColumnLayout {
         stack.push(page.component);
         title.text = page.title;
         page.pageStack = root;
-        root.pageViewList.push(page);
+        pageViewList.push(page);
+        pageViewDepth++;
+        console.log(pageViewList.length);
     }
     function popPageView() {
         if (root.currentPageView)
             root.currentPageView.pageStack = null;
         stack.pop();
-        root.pageViewList.pop();
+        pageViewList.pop();
+        pageViewDepth--;
         title.text = root.currentPageView ? root.currentPageView.title : "";
     }
     property PageView initialPageView: null
     Component.onCompleted: {
         if (root.initialPageView) {
-            //root.pushPageView(initialPageView);
+            root.pushPageView(initialPageView);
         }
     }
     property var pageViewList: []//internal use, do not write exterally
-    readonly property int pageViewDepth: pageViewList.length
+    property int pageViewDepth: 0 //this does not bind to pageViewList.length, we must update manually
     readonly property PageView currentPageView: root.pageViewDepth > 0 ? root.pageViewList[root.pageViewDepth - 1] : null
 
     //stackview aliases
@@ -119,6 +122,9 @@ ColumnLayout {
             IconButton {
                 id: settingsButton
                 icon: "settings-configure"
+                onClicked: {
+                    root.pushPageView(currentPageView.configPage);
+                }
             }
         }
     }
@@ -128,7 +134,5 @@ ColumnLayout {
 
         Layout.fillWidth: true
         Layout.fillHeight: true
-
-        initialItem: root.initialPageView.component
     }
 }

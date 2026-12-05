@@ -4,15 +4,42 @@ pragma Singleton
 import Quickshell
 import QtQuick
 import Quickshell.Io
+import qs
 
 Singleton {
     id: root
     property real timeTarget: 0
     property bool enabled: false
 
-    property bool blockLidSwitch: true
-    property bool blockIdle: true
-    property bool blockSleep: true
+    property bool blockLidSwitch: {
+        let x = Config.read("caffeine-lidswitch");
+        if (x == undefined)
+            return true;
+        return x;
+    }
+    onBlockLidSwitchChanged: {
+        Config.write("caffeine-lidswitch", blockLidSwitch);
+    }
+
+    property bool blockIdle: {
+        let x = Config.read("caffeine-idle");
+        if (x == undefined)
+            return true;
+        return x;
+    }
+    onBlockIdleChanged: {
+        Config.write("caffeine-idle", blockIdle);
+    }
+
+    property bool blockSleep: {
+        let x = Config.read("caffeine-sleep");
+        if (x == undefined)
+            return true;
+        return x;
+    }
+    onBlockSleepChanged: {
+        Config.write("caffeine-sleep", blockSleep);
+    }
 
     property var availableTimes: [300, 1800, 3600, 21600, -1]
     property var lastTimeIndex: -1

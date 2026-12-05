@@ -90,31 +90,17 @@ IconButton {
     PageView {
         id: wallpaperPageView
         title: "Wallpapers"
+        configPage: WallpaperConfigPage {}
         component: Component {
             id: wallpaperView
             ColumnLayout {
                 id: page
-                width: root.pageStack.width
-                height: root.pageStack.height
                 Layout.fillHeight: true
+                Layout.fillWidth: true
                 spacing: Globals.spacing
 
                 StackView.onActivated: {
                     root.focusGrid();
-                }
-
-                RowLayout {
-                    Text {
-                        text: "Dark mode"
-                        Layout.fillWidth: true
-                        color: Matugen.on_surface
-                    }
-                    ToggleSwitch {
-                        checked: Globals.darkMode
-                        onCheck: function () {
-                            Globals.darkMode = !Globals.darkMode;
-                        }
-                    }
                 }
 
                 ScrollView {

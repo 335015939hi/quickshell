@@ -22,8 +22,19 @@ Singleton {
     }
 
     //some global UI constants
-    property int animationTime: 250
-    property int spacing: 8
+    property int animationTime: {
+        let x = Config.read("animation-time");
+        if (x == undefined)
+            return 250;
+        return x;
+    }
+    property int spacing: {
+        let x = Config.read("spacing");
+        if (x == undefined)
+            return 8;
+        return x;
+    }
+
     property bool sysmonAllGraphsToggle: true
     property string wallpaper: ""
     property bool darkMode: true
