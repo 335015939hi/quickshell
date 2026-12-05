@@ -81,7 +81,8 @@ Slide {
                             AudioSlider {
                                 Layout.fillWidth: true
                             }
-                            CaffeineWidget {
+                            CaffeineSlider {
+                                pageStack: stack
                                 Layout.fillWidth: true
                             }
                             Item {

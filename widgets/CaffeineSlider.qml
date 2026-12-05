@@ -9,11 +9,18 @@ import qs.services
 ColumnLayout {
     id: root
 
+    property PageStack pageStack: null
+
     RowLayout {
         Layout.fillWidth: true
         IconButton {
             id: icon
             icon: CaffeineService.enabled ? "system-suspend-inhibited" : "system-suspend-uninhibited"
+            onClicked: {
+                if (root.pageStack) {
+                    pageStack.pushPageView(caffeinePage);
+                }
+            }
         }
         ToggleSwitch {
             checked: CaffeineService.enabled
@@ -114,5 +121,9 @@ ColumnLayout {
                 }
             }
         }
+    }
+
+    CaffeinePage {
+        id: caffeinePage
     }
 }

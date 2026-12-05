@@ -16,9 +16,10 @@ ColumnLayout {
         root.pageViewList.push(page);
     }
     function popPageView() {
+        if (root.currentPageView)
+            root.currentPageView.pageStack = null;
         stack.pop();
         root.pageViewList.pop();
-        page.pageStack = null;
         title.text = root.currentPageView ? root.currentPageView.title : "";
     }
     property PageView initialPageView: null

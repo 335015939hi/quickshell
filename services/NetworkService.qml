@@ -4,6 +4,7 @@ import Quickshell
 import QtQuick
 import Quickshell.Networking
 import Quickshell.Io
+import qs
 
 Singleton {
     id: root

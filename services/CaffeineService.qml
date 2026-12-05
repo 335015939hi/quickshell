@@ -10,6 +10,10 @@ Singleton {
     property real timeTarget: 0
     property bool enabled: false
 
+    property bool blockLidSwitch: true
+    property bool blockIdle: true
+    property bool blockSleep: true
+
     property var availableTimes: [300, 1800, 3600, 21600, -1]
     property var lastTimeIndex: -1
 
@@ -34,9 +38,19 @@ Singleton {
     }
 
     Process {
-        id: caffineSystemdInhibitor
+        id: caffineSleepInhibitor
         command: ["systemd-inhibit", "--what=sleep", "--who=Quickshell", "--why=Caffeine mode enabled", "--mode=block", "sleep", "infinity"]
-        running: root.enabled
+        running: root.enabled && root.blockSleep
+    }
+    Process {
+        id: caffineIdleInhibitor
+        command: ["systemd-inhibit", "--what=idle", "--who=Quickshell", "--why=Caffeine mode enabled", "--mode=block", "sleep", "infinity"]
+        running: root.enabled && root.blockIdle
+    }
+    Process {
+        id: caffineLidInhibitor
+        command: ["systemd-inhibit", "--what=handle-lid-switch", "--who=Quickshell", "--why=Caffeine mode enabled", "--mode=block", "sleep", "infinity"]
+        running: root.enabled && root.blockLidSwitch
     }
     Timer {
         id: caffeineTimer
