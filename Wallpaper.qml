@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs
+import qs.services
 
 // Global wallpaper renderer.
 //
@@ -23,10 +24,6 @@ Scope {
 
     property int transitionDuration: Globals.animationTime * 4
 
-    // Used only when no saved wallpaper exists.
-    // Empty means black.
-    property string defaultWallpaper: ""
-
     // Every wallpaper change chooses one of these at random.
     property var transitionStyles: ["fade", "zoom-in", "zoom-out", "slide-left", "slide-right", "slide-up", "slide-down"]
 
@@ -35,54 +32,6 @@ Scope {
     // ---------------------------------------------------------------------
 
     property bool stateLoaded: false
-
-    FileView {
-        id: stateFile
-        path: Quickshell.statePath("wallpapers.json")
-        blockLoading: true
-        printErrors: false
-    }
-
-    function ensureStateLoaded() {
-        if (stateLoaded)
-            return;
-
-        stateLoaded = true;
-
-        try {
-            const contents = stateFile.text().trim();
-
-            if (contents === "") {
-                Globals.wallpaper = "";
-                return;
-            }
-
-            const parsed = JSON.parse(contents);
-
-            if (typeof parsed !== "string")
-                throw new Error("Expected a wallpaper path string");
-
-            Globals.wallpaper = parsed;
-        } catch (error) {
-            console.warn("Wallpaper: could not restore saved wallpaper:", error);
-            Globals.wallpaper = "";
-        }
-    }
-
-    function rememberWallpaper(path) {
-        ensureStateLoaded();
-
-        const normalized = normalizePath(path);
-        if (normalized === "")
-            return;
-
-        stateFile.setText(JSON.stringify(normalized, null, 2) + "\n");
-    }
-
-    function currentWallpaper() {
-        ensureStateLoaded();
-        return Globals.wallpaper || "";
-    }
 
     // ---------------------------------------------------------------------
     // Path helpers
@@ -138,8 +87,6 @@ Scope {
     }
 
     function setAll(path) {
-        ensureStateLoaded();
-
         const normalized = normalizePath(path);
 
         if (normalized === "")
@@ -150,8 +97,10 @@ Scope {
         for (let i = 0; i < instances.length; ++i)
             instances[i].changeWallpaper(normalized);
 
-        console.log(path);
-        Globals.wallpaper = path;
+        console.log("asdasdaadfvc" + path);
+        if (path !== WallpaperService.currentWallpaper) {
+            WallpaperService.currentWallpaper = path;
+        }
 
         return true;
     }
@@ -301,9 +250,6 @@ Scope {
                     initialChangeShouldPersist = false;
                     currentPath = path;
 
-                    if (shouldPersist)
-                        root.rememberWallpaper(path);
-
                     return;
                 }
 
@@ -440,9 +386,6 @@ Scope {
                 pendingPath = "";
 
                 currentPath = transitionPath;
-
-                // Persist the global wallpaper path.
-                root.rememberWallpaper(transitionPath);
 
                 transitionAnimation.start();
             }
@@ -595,23 +538,14 @@ Scope {
                     easing.type: Easing.InOutCubic
                 }
             }
-
-            // -----------------------------------------------------------------
-            // Startup restoration
-            // -----------------------------------------------------------------
-
-            Component.onCompleted: {
-                root.ensureStateLoaded();
-
-                const saved = root.normalizePath(Globals.wallpaper || "");
-
-                const fallback = root.normalizePath(root.defaultWallpaper);
-
-                const initial = saved !== "" ? saved : fallback;
-
-                if (initial !== "")
-                    loadInitial(initial, false);
-            }
         }
+    }
+
+    // -----------------------------------------------------------------
+    // Startup restoration
+    // -----------------------------------------------------------------
+
+    Component.onCompleted: {
+        root.setAll(WallpaperService.currentWallpaper);
     }
 }

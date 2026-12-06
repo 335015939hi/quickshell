@@ -5,11 +5,11 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import qs
+import qs.services
 
 IconButton {
     id: root
 
-    property string wallpaperDirectory: (Quickshell.env("HOME") || "") + "/Pictures/wallpapers"
     property int cardsPerRow: 3
     property int cardHeight: 132
 
@@ -63,7 +63,7 @@ IconButton {
 
     Process {
         id: scanner
-        command: ["find", "-L", root.wallpaperDirectory, "-maxdepth", "1", "-type", "f"]
+        command: ["find", "-L", WallpaperService.wallpaperDirPath, "-maxdepth", "1", "-type", "f"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: root.parseFiles(text)
