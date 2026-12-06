@@ -9,8 +9,37 @@ Singleton {
     id: root
     //CPU polling
     property int polling: 0
-    property double usage: 0
+    property var usage: new Uint16Array(Globals.sysmonRememberUnits)//per-10000 usage
     property var usagePerCore: []
+
+    signal enabled
+    signal disabled
+    signal update
+
+    function clearState() {
+        root.usagePerCore = [];
+        root.usage = new Uint16Array(Globals.sysmonRememberUnits);
+    }
+
+    function pushUsage(usagePer10000: int) {
+        root.usage.copyWithin(1, 0);
+        root.usage[0] = usagePer10000;
+    }
+    function pushUsagePerCore(usagePer10000: int, coreIndex: int) {
+        while (root.usagePerCore.length < (coreIndex + 1)) {
+            root.usagePerCore.push(new Uint16Array(Globals.sysmonRememberUnits));
+        }
+        root.usagePerCore[coreIndex].copyWithin(1, 0);
+        root.usagePerCore[coreIndex][0] = usagePer10000;
+    }
+
+    Connections {
+        target: Globals
+        function onSysmonRememberUnitsChanged() {
+            root.clearState();
+        }
+    }
+
     Process {
         id: cpuPoll
         command: ["cat", "/proc/stat"]
@@ -18,6 +47,10 @@ Singleton {
         property double previousIdle: 0
         property double previousTotal: 0
         property var previousCoreStats: ({})
+
+        onExited: {
+            root.update();
+        }
 
         stdout: SplitParser {
             onRead: data => {
@@ -55,11 +88,11 @@ Singleton {
                     const deltaTotal = total - previous.total;
                     const deltaIdle = idle - previous.idle;
 
-                    cpuUsage = Math.max(0, Math.min(100, 100 * (1 - deltaIdle / deltaTotal)));
+                    cpuUsage = 10000 * (1 - deltaIdle / deltaTotal);
                 }
 
                 if (isAggregate) {
-                    root.usage = cpuUsage;
+                    root.pushUsage(cpuUsage);
 
                     cpuPoll.previousIdle = idle;
                     cpuPoll.previousTotal = total;
@@ -75,9 +108,7 @@ Singleton {
                     cpuPoll.previousCoreStats = stats;
 
                     // Update usage array
-                    const usages = root.usagePerCore.slice();
-                    usages[core] = cpuUsage;
-                    root.usagePerCore = usages;
+                    root.pushUsagePerCore(cpuUsage, core);
                 }
             }
         }

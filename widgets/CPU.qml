@@ -9,8 +9,18 @@ ColumnLayout {
     //average, per-core, per-core-vertical, graph, per-core-graph
     property int styleIndex: 2
     readonly property string style: root.availableStyles[root.styleIndex]
-    property var availableStyles:["average","per-core","per-core-vertical"]
+    property var availableStyles: ["average", "per-core", "per-core-vertical"]
     spacing: 0
+
+    property int _update: 0
+    Connections {
+        target: CPUService
+        function onUpdate() {
+            console.log("update");
+            root._update++;
+        }
+    }
+
     HoverArea {
         Layout.fillWidth: true
         height: titleRow.height + 2 * Globals.spacing
@@ -35,7 +45,7 @@ ColumnLayout {
                 ProgressBar {
                     Layout.fillHeight: true
                     Layout.fillWidth: true
-                    progress: 100 * CPUService.usage
+                    progress: 0 * root._update + CPUService.usage[0]
                     start: 0
                     end: 10000
                     borderShowing: dataRoot.containsMouse
@@ -53,12 +63,15 @@ ColumnLayout {
                     Layout.fillHeight: true
                     Layout.fillWidth: true
                     Repeater {
-                        model: CPUService.usagePerCore
+                        model: {
+                            root._update;
+                            return CPUService.usagePerCore;
+                        }
                         ProgressBar {
                             required property var modelData
                             Layout.fillHeight: true
                             Layout.fillWidth: true
-                            progress: 100 * modelData
+                            progress: modelData[0]
                             start: 0
                             end: 10000
                             Behavior on progress {
@@ -77,20 +90,26 @@ ColumnLayout {
             height: dataRoot.height - 2 * Globals.spacing
             width: dataRoot.width - 2 * Globals.spacing
             anchors.centerIn: parent
-            opacity: style == "per-core-vertical"?1:0
-            active:opacity>0
-            visible: opacity>0
+            opacity: style == "per-core-vertical" ? 1 : 0
+            active: opacity > 0
+            visible: opacity > 0
             sourceComponent: Component {
                 RowLayout {
                     Layout.fillHeight: true
                     Layout.fillWidth: true
                     Repeater {
-                        model: CPUService.usagePerCore
+                        model: {
+                            root._update;
+                            return CPUService.usagePerCore;
+                        }
                         ProgressBar {
                             required property var modelData
                             Layout.fillHeight: true
                             Layout.fillWidth: true
-                            progress: 100 * modelData
+                            progress: {
+                                console.log(modelData[0]);
+                                return 0 * root._update + modelData[0];
+                            }
                             start: 0
                             end: 10000
                             Behavior on progress {
@@ -105,8 +124,8 @@ ColumnLayout {
                 }
             }
         }
-        onClicked:{
-          styleIndex=(styleIndex+1)%availableStyles.length;
+        onClicked: {
+            styleIndex = (styleIndex + 1) % availableStyles.length;
         }
     }
     Component.onCompleted: {

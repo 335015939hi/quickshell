@@ -100,6 +100,7 @@ Singleton {
 
     //system stats polling
     property int pollIntervalMs: 500
+    property int sysmonRememberUnits: 360
 
     //RAM polling
     property int memoryPolling: 0
