@@ -35,6 +35,10 @@ Singleton {
         return x;
     }
 
+    function rotateHue(color, degrees) {
+        return Qt.hsva(((color.hsvHue + degrees) % 360) / 360, color.hsvSaturation, color.hsvValue, color.a);
+    }
+
     property bool sysmonAllGraphsToggle: true
     property string wallpaper: ""
     property bool darkMode: true
