@@ -1,3 +1,4 @@
+//CPUService.qml
 pragma Singleton
 
 import Quickshell
@@ -11,12 +12,14 @@ Singleton {
     property int polling: 0
     property var usage: new Uint16Array(Globals.sysmonRememberUnits)//per-10000 usage
     property var usagePerCore: []
+    property int coreCount: 0
 
     signal enabled
     signal disabled
     signal update
 
     function clearState() {
+        root.coreCount = 0;
         root.usagePerCore = [];
         root.usage = new Uint16Array(Globals.sysmonRememberUnits);
     }
@@ -28,6 +31,7 @@ Singleton {
     function pushUsagePerCore(usagePer10000: int, coreIndex: int) {
         while (root.usagePerCore.length < (coreIndex + 1)) {
             root.usagePerCore.push(new Uint16Array(Globals.sysmonRememberUnits));
+            root.coreCount++;
         }
         root.usagePerCore[coreIndex].copyWithin(1, 0);
         root.usagePerCore[coreIndex][0] = usagePer10000;
@@ -55,60 +59,63 @@ Singleton {
         stdout: SplitParser {
             onRead: data => {
                 const fields = data.trim().split(/\s+/);
-                const label = fields.shift();
-
-                const isAggregate = label === "cpu";
-                const match = /^cpu(\d+)$/.exec(label);
-
-                if (!isAggregate && !match)
+                if (fields.length < 9)
                     return;
 
-                const values = fields.map(Number);
+                const label = fields[0];
+                const isAggregate = label === "cpu";
 
-                // Ignore guest and guest_nice, which are already
-                // included in user and nice respectively.
-                const idle = values[3] + values[4];
-                const total = values.slice(0, 8).reduce((a, b) => a + b, 0);
+                let core = -1;
 
-                let previous;
+                if (!isAggregate) {
+                    if (!label.startsWith("cpu"))
+                        return;
 
-                if (isAggregate) {
-                    previous = {
-                        idle: cpuPoll.previousIdle,
-                        total: cpuPoll.previousTotal
-                    };
-                } else {
-                    const core = Number(match[1]);
-                    previous = cpuPoll.previousCoreStats[core];
+                    core = Number(label.slice(3));
+
+                    if (!Number.isInteger(core) || core < 0)
+                        return;
                 }
 
-                let cpuUsage = 0;
+                // user, nice, system, idle, iowait, irq, softirq, steal
+                // Guest and guest_nice are already included in user and nice.
+                let total = 0;
 
-                if (previous && total > previous.total) {
-                    const deltaTotal = total - previous.total;
-                    const deltaIdle = idle - previous.idle;
+                for (let i = 1; i <= 8; i++)
+                    total += Number(fields[i]);
 
-                    cpuUsage = 10000 * (1 - deltaIdle / deltaTotal);
+                const idle = Number(fields[4]) + Number(fields[5]);
+
+                const previous = isAggregate ? null : cpuPoll.previousCoreStats[core];
+
+                const previousIdle = isAggregate ? cpuPoll.previousIdle : previous ? previous.idle : 0;
+
+                const previousTotal = isAggregate ? cpuPoll.previousTotal : previous ? previous.total : 0;
+
+                let usage = 0;
+
+                if (previousTotal > 0 && total > previousTotal) {
+                    const deltaTotal = total - previousTotal;
+                    const deltaIdle = idle - previousIdle;
+
+                    usage = Math.round(10000 * (1 - deltaIdle / deltaTotal));
+
+                    usage = Math.max(0, Math.min(10000, usage));
                 }
 
                 if (isAggregate) {
-                    root.pushUsage(cpuUsage);
+                    root.pushUsage(usage);
 
                     cpuPoll.previousIdle = idle;
                     cpuPoll.previousTotal = total;
                 } else {
-                    const core = Number(match[1]);
-
-                    // Update previous counters
-                    const stats = Object.assign({}, cpuPoll.previousCoreStats);
-                    stats[core] = {
+                    // Mutate internal state directly. No object copying.
+                    cpuPoll.previousCoreStats[core] = {
                         idle,
                         total
                     };
-                    cpuPoll.previousCoreStats = stats;
 
-                    // Update usage array
-                    root.pushUsagePerCore(cpuUsage, core);
+                    root.pushUsagePerCore(usage, core);
                 }
             }
         }
@@ -119,6 +126,16 @@ Singleton {
         running: root.polling > 0
         onTriggered: {
             cpuPoll.running = true;
+        }
+        onRunningChanged: {
+            if (running) {
+                root.clearState();
+                cpuPoll.running = true;
+            } else {
+                //unload variables to free up memory
+                root.coreCount = 0;
+                root.usagePerCore = root.usage = null;
+            }
         }
     }
 }

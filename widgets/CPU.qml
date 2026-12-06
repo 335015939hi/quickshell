@@ -1,3 +1,4 @@
+//CPU.qml
 import Quickshell
 import QtQuick
 import QtQuick.Layouts
@@ -16,7 +17,6 @@ ColumnLayout {
     Connections {
         target: CPUService
         function onUpdate() {
-            console.log("update");
             root._update++;
         }
     }
@@ -39,7 +39,7 @@ ColumnLayout {
             height: dataRoot.height - 2 * Globals.spacing
             width: dataRoot.width - 2 * Globals.spacing
             anchors.centerIn: parent
-            active: style == "average"
+            active: style === "average"
             visible: active
             sourceComponent: Component {
                 ProgressBar {
@@ -56,30 +56,21 @@ ColumnLayout {
             height: dataRoot.height - 2 * Globals.spacing
             width: dataRoot.width - 2 * Globals.spacing
             anchors.centerIn: parent
-            active: style == "per-core"
+            active: style === "per-core"
             visible: active
             sourceComponent: Component {
                 ColumnLayout {
                     Layout.fillHeight: true
                     Layout.fillWidth: true
                     Repeater {
-                        model: {
-                            root._update;
-                            return CPUService.usagePerCore;
-                        }
+                        model: CPUService.coreCount
                         ProgressBar {
-                            required property var modelData
+                            required property int index
                             Layout.fillHeight: true
                             Layout.fillWidth: true
-                            progress: modelData[0]
+                            progress: 0 * root._update + CPUService.usagePerCore[index][0]
                             start: 0
                             end: 10000
-                            Behavior on progress {
-                                NumberAnimation {
-                                    duration: Math.min(Globals.animationTime, Globals.pollIntervalMs)
-                                    easing.type: Easing.InOutCubic
-                                }
-                            }
                             borderShowing: dataRoot.containsMouse
                         }
                     }
@@ -90,7 +81,7 @@ ColumnLayout {
             height: dataRoot.height - 2 * Globals.spacing
             width: dataRoot.width - 2 * Globals.spacing
             anchors.centerIn: parent
-            opacity: style == "per-core-vertical" ? 1 : 0
+            opacity: style === "per-core-vertical" ? 1 : 0
             active: opacity > 0
             visible: opacity > 0
             sourceComponent: Component {
@@ -98,26 +89,14 @@ ColumnLayout {
                     Layout.fillHeight: true
                     Layout.fillWidth: true
                     Repeater {
-                        model: {
-                            root._update;
-                            return CPUService.usagePerCore;
-                        }
+                        model: CPUService.coreCount
                         ProgressBar {
-                            required property var modelData
+                            required property int index
                             Layout.fillHeight: true
                             Layout.fillWidth: true
-                            progress: {
-                                console.log(modelData[0]);
-                                return 0 * root._update + modelData[0];
-                            }
+                            progress: 0 * root._update + CPUService.usagePerCore[index][0]
                             start: 0
                             end: 10000
-                            Behavior on progress {
-                                NumberAnimation {
-                                    duration: Math.min(Globals.animationTime, Globals.pollIntervalMs)
-                                    easing.type: Easing.InOutCubic
-                                }
-                            }
                             borderShowing: dataRoot.containsMouse
                         }
                     }
