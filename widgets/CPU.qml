@@ -90,10 +90,18 @@ ColumnLayout {
                 ProgressBar {
                     Layout.fillHeight: true
                     Layout.fillWidth: true
-                    progress: 0 * root._update + CPUService.usage[0]
+                    readonly property int _progress: 0 * root._update + CPUService.usage[0]
+                    progress: _progress
+                    text: (_progress / 100) + "%"
                     start: 0
                     end: 10000
                     borderShowing: dataRoot.containsMouse
+                    Behavior on progress {
+                        NumberAnimation {
+                            duration: Globals.animationTime
+                            easing.type: Easing.InOutCubic
+                        }
+                    }
                 }
             }
         }
@@ -106,10 +114,18 @@ ColumnLayout {
                         required property int index
                         Layout.fillHeight: true
                         Layout.fillWidth: true
-                        progress: 0 * root._update + CPUService.usagePerCore[index][0]
+                        readonly property int _progress: 0 * root._update + CPUService.usagePerCore[index][0]
+                        progress: _progress
+                        text: (_progress / 100) + "%"
                         start: 0
                         end: 10000
                         borderShowing: dataRoot.containsMouse
+                        Behavior on progress {
+                            NumberAnimation {
+                                duration: Globals.animationTime
+                                easing.type: Easing.InOutCubic
+                            }
+                        }
                     }
                 }
             }
@@ -123,10 +139,18 @@ ColumnLayout {
                         required property int index
                         Layout.fillHeight: true
                         Layout.fillWidth: true
-                        progress: 0 * root._update + CPUService.usagePerCore[index][0]
+                        readonly property int _progress: 0 * root._update + CPUService.usagePerCore[index][0]
+                        progress: _progress
+                        text: (_progress / 100) + "%"
                         start: 0
                         end: 10000
                         borderShowing: dataRoot.containsMouse
+                        Behavior on progress {
+                            NumberAnimation {
+                                duration: Globals.animationTime
+                                easing.type: Easing.InOutCubic
+                            }
+                        }
                     }
                 }
             }

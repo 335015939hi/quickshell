@@ -21,6 +21,8 @@ HoverArea {
     property alias emptyColor: bar.emptyColor
     property alias fillColor: bar.fillColor
 
+    property bool _animation: true //internal use
+
     function setValueAt(point) {
         const p = bar.mapFromItem(root, point);
 
@@ -44,6 +46,14 @@ HoverArea {
         borderColor: Matugen.primary
         emptyColor: Matugen.primary_container
         fillColor: Matugen.primary
+
+        Behavior on progress {
+            enabled: root._animation
+            NumberAnimation {
+                duration: Globals.animationTime
+                easing.type: Easing.InOutCubic
+            }
+        }
     }
     onClicked: function (mouse) {
         setValueAt(Qt.point(mouse.x, mouse.y));
@@ -67,8 +77,12 @@ HoverArea {
         }
 
         onActiveChanged: {
-            if (active)
+            if (active) {
                 updateValue();
+                root._animation = false;
+            } else {
+                root._animation = true;
+            }
         }
 
         onActiveTranslationChanged: {
@@ -86,6 +100,21 @@ HoverArea {
 
         x: bar.vertical ? 0 : bar.progressSize - width / 2
         y: bar.vertical ? parent.height - bar.progressSize - width / 2 : 0
+
+        /*Behavior on x {
+            enabled: root._animation
+            NumberAnimation {
+                duration: Globals.animationTime
+                easing.type: Easing.InOutCubic
+            }
+        }
+        Behavior on y {
+            enabled: root._animation
+            NumberAnimation {
+                duration: Globals.animationTime
+                easing.type: Easing.InOutCubic
+            }
+          }*/
 
         HoverHandler {
             id: buttonHover

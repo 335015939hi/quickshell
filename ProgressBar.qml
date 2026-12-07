@@ -2,9 +2,9 @@ import QtQuick
 
 Rectangle {
     id: root
-    property int start: 0
-    property int end: 100
-    required property int progress
+    property double start: 0
+    property double end: 100
+    required property double progress
     property string text: 100 * progress / (end - start) + "%"
 
     property int borderWidth: 1
