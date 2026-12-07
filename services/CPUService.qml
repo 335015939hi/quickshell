@@ -10,6 +10,11 @@ Singleton {
     id: root
     //CPU polling
     property int polling: 0
+    property bool backgroundPolling: false
+    onBackgroundPollingChanged: {
+        Config.write("cpu-background-polling", backgroundPolling);
+    }
+
     property var usage: new Uint16Array(Globals.sysmonRememberUnits)//per-10000 usage
     property var usagePerCore: []
     property int coreCount: 0
@@ -123,7 +128,7 @@ Singleton {
     Timer {
         interval: Globals.pollIntervalMs
         repeat: true
-        running: root.polling > 0
+        running: root.backgroundPolling || root.polling > 0
         onTriggered: {
             cpuPoll.running = true;
         }
@@ -135,6 +140,17 @@ Singleton {
                 //unload variables to free up memory
                 root.coreCount = 0;
                 root.usagePerCore = root.usage = null;
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        {
+            let x = Config.read("cpu-background-polling");
+            if (x == undefined) {
+                root.backgroundPolling = false;
+            } else {
+                root.backgroundPolling = x;
             }
         }
     }

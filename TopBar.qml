@@ -28,6 +28,9 @@ Slide {
         }
     }
 
+    property int cPULastIndex: 0
+    property var cPUStyles: ["average", "per-core-vertical", "graph"]
+
     Loader {
         height: parent.height
         width: parent.width - 2 * Globals.spacing
@@ -35,32 +38,18 @@ Slide {
 
         active: !root.fullyHidden || root.expanded || root.preparing
         sourceComponent: Component {
-            ColumnLayout {
+            PageStack {
+                id: stack
                 anchors.fill: parent
-                RowLayout {
-                    Layout.fillWidth: true
-                    Item {
-                        Layout.fillWidth: true
-                    }
-                    IconButton {
-                        icon: "go-previous"
-                        onClicked: {
-                            if (stack.depth <= 1) {
-                                root.expanded = false;
-                            } else {
-                                stack.pop();
-                            }
-                        }
-                    }
+                onBusyChanged: {
+                    root.suspendAutoHide = stack.busy;
                 }
-                StackView {
-                    id: stack
-                    Layout.fillHeight: true
-                    Layout.fillWidth: true
-                    initialItem: defaultPage
-                    Component {
-                        id: defaultPage
+                initialPageView: defaultPageView
+                PageView {
+                    id: defaultPageView
+                    component: Component {
                         ScrollView {
+                            id: defaultPage
                             Layout.fillHeight: true
                             Layout.fillWidth: true
                             contentHeight: availableHeight
@@ -71,18 +60,21 @@ Slide {
                                 Layout.fillWidth: true
                                 CPU {
                                     width: 2 * height
-                                    height: stack.height
+                                    height: defaultPage.height
+                                    pageStack: stack
+                                    styleIndex: root.cPULastIndex
+                                    availableStyles: root.cPUStyles
+                                    onStyleIndexChanged: {
+                                        root.cPULastIndex = styleIndex;
+                                    }
                                 }
                                 RAM {
                                     width: 6 * height
-                                    height: stack.height / 2
+                                    height: defaultPage.height / 2
                                 }
                             }
                         }
                     }
-                }
-                Item {
-                    height: Globals.spacing
                 }
             }
         }

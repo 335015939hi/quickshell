@@ -12,6 +12,9 @@ ColumnLayout {
     property int styleIndex: 2
     readonly property string style: root.availableStyles[root.styleIndex]
     property var availableStyles: ["average", "per-core", "per-core-vertical", "graph", "per-core-graph"]
+
+    property var pageStack: null
+
     spacing: 0
 
     onStyleChanged: {
@@ -27,6 +30,7 @@ ColumnLayout {
     }
 
     HoverArea {
+        id: titleRowHoverArea
         Layout.fillWidth: true
         height: titleRow.height + 2 * Globals.spacing
         Text {
@@ -35,11 +39,18 @@ ColumnLayout {
             text: "CPU"
             color: Matugen.on_surface
         }
+        onClicked: {
+            if (root.pageStack) {
+                root.pageStack.pushPageView(configPage);
+            }
+        }
     }
+
     HoverArea {
         id: dataRoot
         Layout.fillWidth: true
         Layout.fillHeight: true
+        radius: titleRowHoverArea.radius
 
         StackView {
             id: stack
@@ -89,8 +100,6 @@ ColumnLayout {
         Component {
             id: stylePerCore
             ColumnLayout {
-                Layout.fillHeight: true
-                Layout.fillWidth: true
                 Repeater {
                     model: CPUService.coreCount
                     ProgressBar {
@@ -108,8 +117,6 @@ ColumnLayout {
         Component {
             id: stylePerCoreVertical
             RowLayout {
-                Layout.fillHeight: true
-                Layout.fillWidth: true
                 Repeater {
                     model: CPUService.coreCount
                     ProgressBar {
@@ -128,8 +135,6 @@ ColumnLayout {
         Component {
             id: styleGraph
             Graph {
-                Layout.fillHeight: true
-                Layout.fillWidth: true
                 series: {
                     root._update;
                     return [CPUService.usage];
@@ -144,8 +149,6 @@ ColumnLayout {
             id: stylePerCoreGraph
             Graph {
                 id: perCoreGraph
-                Layout.fillHeight: true
-                Layout.fillWidth: true
                 series: CPUService.usagePerCore
                 minValue: 0
                 maxValue: 10000
@@ -154,7 +157,6 @@ ColumnLayout {
                 fillColors: Array.from({
                     length: CPUService.coreCount
                 }, (_, i) => {
-                    console.log(i);
                     return Globals.rotateHue(Matugen.primary_a, (i - (CPUService.coreCount / 2)) * 5);
                 })
                 lineColors: Array.from({
@@ -177,9 +179,14 @@ ColumnLayout {
         }
     }
     Component.onCompleted: {
+        stack.refresh();
         CPUService.polling++;
     }
     Component.onDestruction: {
         CPUService.polling--;
+    }
+
+    CPUConfigPage {
+        id: configPage
     }
 }
