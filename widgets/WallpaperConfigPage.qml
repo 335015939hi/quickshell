@@ -1,7 +1,9 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs
 import qs
+import qs.services
 
 PageView {
     id: root
@@ -34,6 +36,33 @@ PageView {
                     Globals.darkMode = !Globals.darkMode;
                 }
             }
+            HoverArea {
+                width: lroot.width
+                height: pathRow.height + 2 * Globals.spacing
+                RowLayout {
+                    id: pathRow
+                    width: parent.width - 2 * Globals.spacing
+                    anchors.centerIn: parent
+                    Text {
+                        id: imgDirText
+                        text: "Directory"
+                        color: Matugen.on_surface
+                    }
+                    InputBox {
+                        Layout.fillWidth: true
+                        height: imgDirText.height + 2 * Globals.spacing
+                        text: WallpaperService.wallpaperDirPath
+                        onAccepted: {
+                            WallpaperService.wallpaperDirPath = text;
+                        }
+                    }
+                    IconButton {
+                        icon: "document-open-folder"
+                        onClicked: WallpaperService.folderDialog.open()
+                    }
+                }
+            }
+
             Item {
                 Layout.fillHeight: true
             }

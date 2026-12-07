@@ -72,6 +72,13 @@ IconButton {
             onStreamFinished: root.scanError = text.trim()
         }
     }
+    Connections {
+        target: WallpaperService
+        function onWallpaperDirPathChanged() {
+            scanner.running = false;
+            scanner.running = true;
+        }
+    }
 
     onWallpapersChanged: {
         if (!root.grid)

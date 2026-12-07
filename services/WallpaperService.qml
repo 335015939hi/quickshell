@@ -3,6 +3,7 @@ pragma Singleton
 
 import Quickshell
 import QtQuick
+import QtQuick.Dialogs
 import Quickshell.Io
 import qs
 
@@ -31,6 +32,16 @@ Singleton {
             wallpaperDirPath = (Quickshell.env("HOME") || "") + "/Pictures/wallpapers";
         } else {
             wallpaperDirPath = x;
+        }
+    }
+
+    property alias folderDialog: _folderDialog
+    FolderDialog {
+        id: _folderDialog
+        title: "Select a Directory"
+        onAccepted: {
+            console.log("Selected folder URL:", selectedFolder);
+            root.wallpaperDirPath = decodeURIComponent((new URL(selectedFolder)).pathname);
         }
     }
 }
