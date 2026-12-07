@@ -9,7 +9,8 @@ import qs
 Singleton {
     id: root
     property real timeTarget: 0
-    property bool enabled: false
+    property bool caffeineEnabled: false
+    property alias enabled: root.caffeineEnabled
 
     property bool blockLidSwitch: {
         let x = Config.read("caffeine-lidswitch");
@@ -41,17 +42,35 @@ Singleton {
         Config.write("caffeine-sleep", blockSleep);
     }
 
-    property var availableTimes: [300, 1800, 3600, 21600, -1]
+    property var availableTimes: [300, 1800, 3600, 21600, 86400, -1]
     property var lastTimeIndex: -1
 
-    function onEnabledChanged() {
-        if (CaffeineService.enabled) {
-            if (CaffeineService.lastTimeIndex < 0) {
-                CaffeineService.lastTimeIndex = 0;
+    onEnabledChanged: {
+        if (root.enabled) {
+            if (root.lastTimeIndex < 0) {
+                root.lastTimeIndex = 0;
             }
         } else {
-            CaffeineService.lastTimeIndex = -1;
+            root.lastTimeIndex = -1;
         }
+    }
+
+    onLastTimeIndexChanged: {
+        let index = root.lastTimeIndex;
+        if (index < 0) {
+            CaffeineService.enabled = false;
+            return;
+        }
+        let time = root.availableTimes[index];
+        if (!root.enabled)
+            root.enabled = true;
+        if (time < 0) {
+            time = null;
+        } else {
+            time = Date.now() + (time * 1000);
+        }
+        root.timeTarget = time;
+        //text.refresh();
     }
 
     function getSecondsLeft() {

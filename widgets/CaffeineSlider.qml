@@ -39,39 +39,10 @@ ColumnLayout {
             progress: CaffeineService.lastTimeIndex + 1
             changeValue: function (v) {
                 CaffeineService.lastTimeIndex = v - 1;
-                root.setCaffeineTime();
-            }
-        }
-    }
-    Connections {
-        target: CaffeineService
-        function onEnabledChanged() {
-            if (CaffeineService.enabled) {
-                if (CaffeineService.lastTimeIndex < 0) {
-                    CaffeineService.lastTimeIndex = 0;
-                }
-                root.setCaffeineTime();
             }
         }
     }
 
-    function setCaffeineTime() {
-        let index = CaffeineService.lastTimeIndex;
-        if (index < 0) {
-            CaffeineService.enabled = false;
-            return;
-        }
-        let time = CaffeineService.availableTimes[index];
-        if (!CaffeineService.enabled)
-            CaffeineService.enabled = true;
-        if (time < 0) {
-            time = null;
-        } else {
-            time = Date.now() + (time * 1000);
-        }
-        CaffeineService.timeTarget = time;
-        text.refresh();
-    }
     RowLayout {
         Item {
             width: icon.width
@@ -88,8 +59,8 @@ ColumnLayout {
                 color: Matugen.on_surface
                 function refresh() {
                     text.timeLeft = CaffeineService.getSecondsLeft();
-                    let minutes = Math.floor(text.timeLeft / 60);
-                    let hours = Math.floor(text.timeLeft / 3600);
+                    let minutes = Math.floor((15 + text.timeLeft) / 60);
+                    let hours = Math.floor((900 + text.timeLeft) / 3600);
                     let t = "Caffeine: ";
                     if (hours > 1) {
                         t += hours + " hours left";
@@ -109,6 +80,9 @@ ColumnLayout {
                     onTriggered: {
                         text.refresh();
                     }
+                    onRunningChanged: {
+                        text.refresh();
+                    }
                 }
                 Component.onCompleted: {
                     text.refresh();
@@ -120,6 +94,13 @@ ColumnLayout {
                     easing.type: Easing.InOutCubic
                 }
             }
+        }
+    }
+
+    Connections {
+        target: CaffeineService
+        function onTimeTargetChanged() {
+            text.refresh();
         }
     }
 
