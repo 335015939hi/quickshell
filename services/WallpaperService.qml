@@ -13,6 +13,7 @@ Singleton {
     property string currentWallpaper: ""
     onCurrentWallpaperChanged: {
         Config.write("wallpaper-current", root.currentWallpaper);
+        root.applyTheme();
     }
 
     property string wallpaperDirPath: {}
@@ -43,5 +44,9 @@ Singleton {
             console.log("Selected folder URL:", selectedFolder);
             root.wallpaperDirPath = decodeURIComponent((new URL(selectedFolder)).pathname);
         }
+    }
+
+    function applyTheme() {
+        Quickshell.execDetached([Quickshell.shellDir + "/bin/applytheme.sh", root.currentWallpaper, Globals.darkMode ? "dark" : "light", Quickshell.shellDir]);
     }
 }
