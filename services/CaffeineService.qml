@@ -12,32 +12,12 @@ Singleton {
     property bool caffeineEnabled: false
     property alias enabled: root.caffeineEnabled
 
-    property bool blockLidSwitch: {
-        let x = Config.read("caffeine-lidswitch");
-        if (x == undefined)
-            return true;
-        return x;
-    }
+    property bool blockLidSwitch: true
     onBlockLidSwitchChanged: {
         Config.write("caffeine-lidswitch", blockLidSwitch);
     }
 
-    property bool blockIdle: {
-        let x = Config.read("caffeine-idle");
-        if (x == undefined)
-            return true;
-        return x;
-    }
-    onBlockIdleChanged: {
-        Config.write("caffeine-idle", blockIdle);
-    }
-
-    property bool blockSleep: {
-        let x = Config.read("caffeine-sleep");
-        if (x == undefined)
-            return true;
-        return x;
-    }
+    property bool blockSleep: true
     onBlockSleepChanged: {
         Config.write("caffeine-sleep", blockSleep);
     }
@@ -83,20 +63,22 @@ Singleton {
         return Math.floor(t / 1000);
     }
 
-    Process {
-        id: caffineSleepInhibitor
-        command: ["systemd-inhibit", "--what=sleep", "--who=Quickshell", "--why=Caffeine mode enabled", "--mode=block", "sleep", "infinity"]
-        running: root.enabled && root.blockSleep
+    readonly property string blockWhat: {
+        let r = "--what=idle";
+        if (root.blockSleep)
+            r += ":sleep";
+        if (root.blockLidSwitch)
+            r += ":handle-lid-switch";
+        return r;
+    }
+    onBlockWhatChanged: {
+        caffineInhibitor.running = false;
+        caffineInhibitor.running = true;
     }
     Process {
-        id: caffineIdleInhibitor
-        command: ["systemd-inhibit", "--what=idle", "--who=Quickshell", "--why=Caffeine mode enabled", "--mode=block", "sleep", "infinity"]
-        running: root.enabled && root.blockIdle
-    }
-    Process {
-        id: caffineLidInhibitor
-        command: ["systemd-inhibit", "--what=handle-lid-switch", "--who=Quickshell", "--why=Caffeine mode enabled", "--mode=block", "sleep", "infinity"]
-        running: root.enabled && root.blockLidSwitch
+        id: caffineInhibitor
+        command: ["systemd-inhibit", root.blockWhat, "--who=Quickshell", "--why=Caffeine mode enabled", "--mode=block", "sleep", "infinity"]
+        running: root.enabled
     }
     Timer {
         id: caffeineTimer
@@ -123,6 +105,21 @@ Singleton {
     onTimeTargetChanged: {
         if (caffeineTimer.running) {
             caffeineTimer.restart();
+        }
+    }
+
+    Component.onCompleted: {
+        let x = Config.read("caffeine-lidswitch");
+        if (x === undefined) {
+            root.blockLidSwitch = true;
+        } else {
+            root.blockLidSwitch = x;
+        }
+        x = Config.read("caffeine-sleep");
+        if (x === undefined) {
+            root.blockSleep = true;
+        } else {
+            root.blockSleep = x;
         }
     }
 }

@@ -58,29 +58,6 @@ PageView {
                     CaffeineService.blockSleep = !CaffeineService.blockSleep;
                 }
             }
-            HoverArea {
-                width: idleRow.width + 2 * Globals.spacing
-                height: idleRow.height + 2 * Globals.spacing
-                RowLayout {
-                    id: idleRow
-                    width: lroot.width - 2 * Globals.spacing
-                    anchors.centerIn: parent
-                    Text {
-                        text: "Block idle"
-                        color: Matugen.on_surface
-                        Layout.fillWidth: true
-                    }
-                    ToggleSwitch {
-                        checked: CaffeineService.blockIdle
-                        onCheck: function () {
-                            CaffeineService.blockIdle = !CaffeineService.blockIdle;
-                        }
-                    }
-                }
-                onClicked: function () {
-                    CaffeineService.blockIdle = !CaffeineService.blockIdle;
-                }
-            }
             Item {
                 Layout.fillHeight: true
             }
