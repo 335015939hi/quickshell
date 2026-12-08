@@ -101,8 +101,8 @@ Singleton {
         if (!entry || !entry.notification || entry.deleted)
             return;
 
-        entry.deleted = true;
         markRead(entry);
+        entry.deleted = true;
 
         if (entry.notification.tracked)
             entry.notification.dismiss();

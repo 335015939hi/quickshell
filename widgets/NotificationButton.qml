@@ -8,10 +8,10 @@ IconButton {
     property PageStack pageStack: null
 
     icon: NotificationService.unreadCount > 0
-          ? "notification-unread"
+          ? "notification-active"
           : NotificationService.activeCount > 0
-            ? "notification-active"
-            : "notification"
+            ? "notification-inactive"
+            : "notifications-disabled"
 
     text: NotificationService.activeCount > 0 ? String(NotificationService.activeCount) : ""
     tooltip: NotificationService.unreadCount > 0

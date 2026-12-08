@@ -40,7 +40,7 @@ HoverArea {
     readonly property bool isResident: Boolean(notif.resident)
     readonly property bool isTransient: Boolean(notif.transient)
     readonly property bool isTracked: entry !== null && Boolean(notif.tracked)
-    readonly property bool isUnread: entry !== null && entry.unread
+    readonly property bool isUnread: isHistory ? !Boolean(notif.read) : entry !== null && entry.unread
     readonly property bool fromLastGeneration: Boolean(notif.lastGeneration)
 
     readonly property var hints: notif.hints
