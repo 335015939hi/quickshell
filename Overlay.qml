@@ -170,24 +170,9 @@ PanelWindow {
         }
     }
 
-    HoverHandler {
-        id: hover
-
-        // Keep media controls available while the pointer is over the
-        // overlay. This does not delay notification-driven closing.
-        onHoveredChanged: {
-            if (hovered) {
-                brightnessHideTimer.stop();
-                audioHideTimer.stop();
-            } else {
-                if (root.showBrightness)
-                    brightnessHideTimer.restart();
-
-                if (root.showVolume)
-                    audioHideTimer.restart();
-            }
-        }
-    }
+    // Notification layout/queue changes must not affect media timers.
+    // In particular, a new toast changing the overlay's hover geometry must
+    // not stop or restart either media timeout.
 
     function closeIfIdle() {
         if (NotificationService.popupNotifications.length === 0
@@ -197,8 +182,8 @@ PanelWindow {
         }
     }
 
-    // Separate timers let brightness and audio expire independently of each
-    // other and independently of the notification queue.
+    // Each media timer is restarted only by a change to its own service.
+    // Notification queue changes only affect closeIfIdle(), never these timers.
     Timer {
         id: brightnessHideTimer
 
