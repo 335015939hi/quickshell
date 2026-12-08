@@ -74,6 +74,9 @@ Slide {
                                     pageStack: stack
                                 }
                                 BluetoothButton {}
+                                ScreenRecordButton {
+                                    pageStack: stack
+                                }
                             }
                             BrightnessSlider {
                                 Layout.fillWidth: true

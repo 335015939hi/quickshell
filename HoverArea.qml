@@ -1,9 +1,10 @@
 import QtQuick
+import qs
 
 MouseArea {
     id: root
     property color hoverColor: Matugen.primary_container_a
-    property int cornerRadius: Math.min(width, height) / 4
+    property int cornerRadius: Globals.spacing
     property alias radius: root.cornerRadius
     property string tooltip: ""
 

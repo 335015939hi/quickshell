@@ -15,6 +15,7 @@ MouseArea {
     property color toggleColor: Matugen.on_surface
     property color borderColor: toggleColor
     property color toggleDisabledColor: Matugen.on_surface_a
+    property bool showBorder: false
 
     property int borderWidth: 2
 
@@ -45,7 +46,7 @@ MouseArea {
             color: "transparent"
             anchors.fill: parent
             border.width: root.borderWidth
-            border.color: root.disabled ? "transparent" : (root.containsMouse ? root.borderColor : "transparent")
+            border.color: ((!root.disabled && root.containsMouse) || root.showBorder) ? root.borderColor : "transparent"
             radius: width / 2
             Behavior on border.color {
                 ColorAnimation {
