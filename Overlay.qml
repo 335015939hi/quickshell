@@ -149,45 +149,58 @@ PanelWindow {
             }
         }
     }
-    Connections {
-        target: NotificationService.notifications
-        function onNotification(notification) {
-            if (NotificationService.suspendNotificationPopup <= 0) {
-                root.expand();
-                console.log("New notification:", notification.summary);
-            }
-        }
-    }
+    // The popup queue is the single source of truth for notification toasts.
+    // Expired notifications move to the center model, so the overlay closes
+    // once the final toast leaves this queue.
     Connections {
         target: NotificationService
 
         function onPopupNotificationsChanged() {
-            if (NotificationService.popupNotifications.length === 0) {
-                if (!(root.showVolume && root.showBrightness))
-                    root.expanded = false;
+            if (NotificationService.popupNotifications.length > 0) {
+                hideTimer.stop();
+                root.expanded = true;
+            } else {
+                root.scheduleHide();
             }
         }
     }
-    Connections {
-        target: NotificationService
-        function onSuspendNotificationPopupChanged() {
-            if (!(root.showVolume && root.showBrightness))
-                root.expanded = false;
-        }
-    }
+
     HoverHandler {
         id: hover
+
+        onHoveredChanged: {
+            if (hovered)
+                hideTimer.stop();
+            else
+                root.scheduleHide();
+        }
     }
+
     function expand() {
         root.expanded = true;
-        hideTimer.restart();
+        hideTimer.stop();
+        scheduleHide();
     }
+
+    function scheduleHide() {
+        hideTimer.stop();
+
+        if (root.expanded
+                && !hover.hovered
+                && NotificationService.popupNotifications.length === 0) {
+            hideTimer.start();
+        }
+    }
+
     Timer {
         id: hideTimer
+
         interval: Globals.animationTime * 4
-        running: root.expanded && !hover.hovered && NotificationService.popupNotifications.length === 0
+        repeat: false
+
         onTriggered: {
-            root.expanded = false;
+            if (!hover.hovered && NotificationService.popupNotifications.length === 0)
+                root.expanded = false;
         }
     }
 }
