@@ -75,10 +75,13 @@ PanelWindow {
                 spacing: 0
 
                 Rectangle {
+                    id: brightnessContainer
+
                     color: "transparent"
                     Layout.fillWidth: true
                     Layout.preferredHeight: root.showBrightness ? brightness.implicitHeight : 0
                     clip: true
+
                     Behavior on height {
                         NumberAnimation {
                             duration: Globals.animationTime
@@ -91,12 +94,27 @@ PanelWindow {
                         suspendBrightnessChangePopup: false
                         anchors.fill: parent
                     }
+
+                    // Only hovering the brightness control pauses its timer.
+                    // Toasts appearing/disappearing elsewhere cannot affect it.
+                    HoverHandler {
+                        onHoveredChanged: {
+                            if (hovered) {
+                                brightnessHideTimer.stop();
+                            } else if (root.showBrightness) {
+                                brightnessHideTimer.restart();
+                            }
+                        }
+                    }
                 }
                 Rectangle {
+                    id: audioContainer
+
                     color: "transparent"
                     Layout.fillWidth: true
                     Layout.preferredHeight: root.showVolume ? audio.implicitHeight : 0
                     clip: true
+
                     Behavior on height {
                         NumberAnimation {
                             duration: Globals.animationTime
@@ -108,6 +126,18 @@ PanelWindow {
                         id: audio
                         suspendAudioChangePopup: false
                         anchors.fill: parent
+                    }
+
+                    // Only hovering the audio control pauses its timer.
+                    // Toasts appearing/disappearing elsewhere cannot affect it.
+                    HoverHandler {
+                        onHoveredChanged: {
+                            if (hovered) {
+                                audioHideTimer.stop();
+                            } else if (root.showVolume) {
+                                audioHideTimer.restart();
+                            }
+                        }
                     }
                 }
                 Repeater {
