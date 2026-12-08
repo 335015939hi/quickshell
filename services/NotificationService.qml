@@ -81,8 +81,6 @@ Singleton {
             entry.unread = false;
             unreadCount = Math.max(0, unreadCount - 1);
         }
-
-        moveToCenter(entry);
     }
 
     // Dismissing a toast is a user action: keep a read-only history record.
