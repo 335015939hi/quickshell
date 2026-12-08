@@ -126,81 +126,100 @@ PanelWindow {
 
     Connections {
         target: BrightnessService
+
         function onBrightnessValueChanged() {
             if (Globals.suspendBrightnessChangePopup <= 0) {
                 root.showBrightness = true;
-                root.expand();
+                root.expanded = true;
+                brightnessHideTimer.restart();
             }
         }
     }
+
     Connections {
         target: AudioService
 
         function onVolumeChanged() {
             if (Globals.suspendAudioChangePopup <= 0) {
                 root.showVolume = true;
-                root.expand();
+                root.expanded = true;
+                audioHideTimer.restart();
             }
         }
+
         function onMutedChanged() {
             if (Globals.suspendAudioChangePopup <= 0) {
                 root.showVolume = true;
-                root.expand();
+                root.expanded = true;
+                audioHideTimer.restart();
             }
         }
     }
-    // The popup queue is the single source of truth for notification toasts.
-    // Expired notifications move to the center model, so the overlay closes
-    // once the final toast leaves this queue.
+
+    // Notifications own the overlay only while there are toast cards in the
+    // popup queue. Removing the final toast closes it immediately unless one
+    // of the independent media popups is still active.
     Connections {
         target: NotificationService
 
         function onPopupNotificationsChanged() {
-            if (NotificationService.popupNotifications.length > 0) {
-                hideTimer.stop();
+            if (NotificationService.popupNotifications.length > 0)
                 root.expanded = true;
-            } else {
-                root.scheduleHide();
-            }
+            else
+                root.closeIfIdle();
         }
     }
 
     HoverHandler {
         id: hover
 
+        // Keep media controls available while the pointer is over the
+        // overlay. This does not delay notification-driven closing.
         onHoveredChanged: {
-            if (hovered)
-                hideTimer.stop();
-            else
-                root.scheduleHide();
+            if (hovered) {
+                brightnessHideTimer.stop();
+                audioHideTimer.stop();
+            } else {
+                if (root.showBrightness)
+                    brightnessHideTimer.restart();
+
+                if (root.showVolume)
+                    audioHideTimer.restart();
+            }
         }
     }
 
-    function expand() {
-        root.expanded = true;
-        hideTimer.stop();
-        scheduleHide();
-    }
-
-    function scheduleHide() {
-        hideTimer.stop();
-
-        if (root.expanded
-                && !hover.hovered
-                && NotificationService.popupNotifications.length === 0) {
-            hideTimer.start();
+    function closeIfIdle() {
+        if (NotificationService.popupNotifications.length === 0
+                && !root.showBrightness
+                && !root.showVolume) {
+            root.expanded = false;
         }
     }
 
+    // Separate timers let brightness and audio expire independently of each
+    // other and independently of the notification queue.
     Timer {
-        id: hideTimer
+        id: brightnessHideTimer
 
         interval: Globals.animationTime * 4
         repeat: false
 
         onTriggered: {
-            if (!hover.hovered && NotificationService.popupNotifications.length === 0)
-                root.expanded = false;
+            root.showBrightness = false;
+            root.closeIfIdle();
+        }
+    }
+
+    Timer {
+        id: audioHideTimer
+
+        interval: Globals.animationTime * 4
+        repeat: false
+
+        onTriggered: {
+            root.showVolume = false;
+            root.closeIfIdle();
         }
     }
 }
