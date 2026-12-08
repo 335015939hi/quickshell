@@ -5,6 +5,7 @@ import Quickshell.Io
 import QtQuick.Layouts
 import QtQuick.Controls
 import qs
+import qs.rows as Rows
 import qs.services
 
 PageView {
@@ -76,75 +77,56 @@ PageView {
                 id: controls
                 width: controlsRoot.availableWidth
                 spacing: Globals.spacing
-                HoverArea {
-                    implicitWidth: controls.width
-                    implicitHeight: wifiToggleRow.height + 2 * Globals.spacing
-                    RowLayout {
-                        id: wifiToggleRow
-                        width: controls.width - 2 * Globals.spacing
-                        anchors.centerIn: parent
-                        Icon {
-                            icon: wifiToggleSwitch.checked ? "network-wireless-on" : "network-wireless-off"
-                        }
-                        ToggleSwitch {
-                            id: wifiToggleSwitch
-                            checked: Networking.wifiEnabled
-                            disabled: !Networking.wifiHardwareEnabled
-                            onCheck: function () {
-                                Networking.wifiEnabled = !Networking.wifiEnabled;
-                            }
-                            Layout.alignment: Qt.AlignRight
-                        }
+                Rows.Switch {
+                    id: wifiToggleSwitch
+                    Layout.fillWidth: true
+                    icon: checked ? "network-wireless-on" : "network-wireless-off"
+                    text: checked ? "Wifi enabled" : "Wifi disabled"
+                    checked: Networking.wifiEnabled
+                    disabled: !Networking.wifiHardwareEnabled
+                    onToggle: {
+                        Networking.wifiEnabled = !Networking.wifiEnabled;
                     }
-                    onClicked: {
-                        wifiToggleSwitch.toggle();
-                    }
-                    BarTooltip {
-                        text: "Toggle WiFi"
-                    }
+                    Layout.alignment: Qt.AlignRight
+                    tooltip: "Toggle WiFi"
                 }
 
-                HoverArea {
-                    implicitWidth: controls.width
-                    implicitHeight: networkDetails.height + 2 * Globals.spacing
-                    RowLayout {
-                        id: networkDetails
-                        width: parent.width - 2 * Globals.spacing
-                        anchors.centerIn: parent
+                Rows.Row {
+                    Layout.fillWidth: true
 
-                        Icon {
-                            icon: NetworkService.primaryConnection ? NetworkService.primaryConnection.icon : ""
-                        }
-                        Item {
-                            width: Globals.spacing
-                        }
+                    Icon {
+                        icon: NetworkService.primaryConnection ? NetworkService.primaryConnection.icon : ""
+                    }
+                    Item {
+                        width: Globals.spacing
+                    }
 
-                        Column {
-                            Layout.fillWidth: true
-                            Row {
-                                Text {
-                                    text: "Network: " + (NetworkService.primaryConnection ? NetworkService.primaryConnection["connection.id"] : "")
-                                    color: Matugen.on_surface
-                                }
+                    Column {
+                        Layout.fillWidth: true
+                        Row {
+                            Text {
+                                text: "Network: " + (NetworkService.primaryConnection ? NetworkService.primaryConnection["connection.id"] : "")
+                                color: Matugen.on_surface
                             }
-                            Row {
-                                Text {
-                                    color: Matugen.on_surface
-                                    text: "IPv4: " + (NetworkService.primaryConnection ? NetworkService.primaryConnection["IP4.ADDRESS[1]"] : "")
-                                }
+                        }
+                        Row {
+                            Text {
+                                color: Matugen.on_surface
+                                text: "IPv4: " + (NetworkService.primaryConnection ? NetworkService.primaryConnection["IP4.ADDRESS[1]"] : "")
                             }
-                            Row {
-                                Text {
-                                    color: Matugen.on_surface
-                                    text: "IPv6: " + (NetworkService.primaryConnection ? NetworkService.primaryConnection["IP6.ADDRESS[1]"] : "")
-                                }
+                        }
+                        Row {
+                            Text {
+                                color: Matugen.on_surface
+                                text: "IPv6: " + (NetworkService.primaryConnection ? NetworkService.primaryConnection["IP6.ADDRESS[1]"] : "")
                             }
                         }
                     }
                 }
                 Rectangle {
-                    width: parent.width
-                    implicitHeight: wifiToggleSwitch.checked ? wifiNetworksView.implicitHeight : 0
+                    width: controls.width
+                    height: wifiToggleSwitch.checked ? wifiNetworksView.implicitHeight : 0
+                    Layout.preferredHeight: height
                     color: "transparent"
                     clip: true
 
@@ -153,16 +135,8 @@ PageView {
                         width: parent.width
                         spacing: controls.spacing
 
-                        RowLayout {
-                            Text {
-                                text: "WiFi Networks"
-                                Layout.alignment: Qt.AlignVCenter
-                                color: Matugen.on_surface
-                            }
-                            Item {
-                                Layout.fillWidth: true
-                            }
-
+                        Rows.Header {
+                            text: "WiFi Networks"
                             IconButton {
                                 icon: "view-refresh"
                                 Layout.alignment: Qt.AlignRight
@@ -170,13 +144,6 @@ PageView {
                                 enabled: wifiToggleSwitch.checked && controlsRoot.hasWifiDevice
                                 onClicked: controlsRoot.scanWifiDevices()
                             }
-                        }
-
-                        Rectangle {
-                            width: parent.width
-                            height: 1
-                            color: Matugen.primary
-                            Layout.alignment: Qt.AlignHCenter
                         }
 
                         Repeater {
@@ -191,40 +158,30 @@ PageView {
                                 spacing: 2
                                 model: modelData.type === DeviceType.Wifi ? modelData.networks : null
 
-                                delegate: HoverArea {
+                                delegate: Rows.Row {
                                     required property var modelData
+                                    width: controls.width
+                                    Icon {
+                                        icon: NetworkService.getWifiSignalIcon(modelData.signalStrength)
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 1
 
-                                    implicitWidth: controls.width
-                                    implicitHeight: wifiNetworksListRow.implicitHeight + 2 * controls.spacing
-
-                                    RowLayout {
-                                        id: wifiNetworksListRow
-                                        anchors.centerIn: parent
-                                        width: parent.width - 2 * Globals.spacing
-                                        spacing: Globals.spacing
-                                        Icon {
-                                            icon: NetworkService.getWifiSignalIcon(modelData.signalStrength)
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: modelData.name.length > 0 ? modelData.name : "Hidden network"
+                                            color: Matugen.on_surface
+                                            font.pixelSize: 12
+                                            elide: Text.ElideRight
                                         }
 
-                                        ColumnLayout {
+                                        Text {
                                             Layout.fillWidth: true
-                                            spacing: 1
-
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: modelData.name.length > 0 ? modelData.name : "Hidden network"
-                                                color: Matugen.on_surface
-                                                font.pixelSize: 12
-                                                elide: Text.ElideRight
-                                            }
-
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: WifiSecurityType.toString(modelData.security) + " · " + Math.round(modelData.signalStrength * 100) + "%" + (modelData.known ? " · Saved" : "") + (modelData.connected ? " · Connected" : "")
-                                                color: Matugen.on_surface_variant
-                                                font.pixelSize: 10
-                                                elide: Text.ElideRight
-                                            }
+                                            text: WifiSecurityType.toString(modelData.security) + " · " + Math.round(modelData.signalStrength * 100) + "%" + (modelData.known ? " · Saved" : "") + (modelData.connected ? " · Connected" : "")
+                                            color: Matugen.on_surface_variant
+                                            font.pixelSize: 10
+                                            elide: Text.ElideRight
                                         }
                                     }
                                 }
@@ -232,7 +189,7 @@ PageView {
                         }
                     }
 
-                    Behavior on implicitHeight {
+                    Behavior on height {
                         NumberAnimation {
                             duration: Globals.animationTime
                             easing.type: Easing.InOutCubic
@@ -240,60 +197,47 @@ PageView {
                     }
                 }
 
-                Text {
+                Rows.Header {
                     text: "Connections"
-                    color: Matugen.on_surface
-                }
-                Rectangle {
-                    width: parent.width
-                    height: 1
-                    color: Matugen.primary
-                    Layout.alignment: Qt.AlignHCenter
                 }
                 Rectangle {
                     width: controls.width
                     height: nmcliConnectionsColumn.implicitHeight
                     Behavior on height {
-                            NumberAnimation {
-                                duration: Globals.animationTime
-                                easing.type: Easing.InOutCubic
+                        NumberAnimation {
+                            duration: Globals.animationTime
+                            easing.type: Easing.InOutCubic
                         }
                     }
                     color: "transparent"
                     clip: true
                     ColumnLayout {
                         id: nmcliConnectionsColumn
+                        width: parent.width
 
                         Repeater {
                             id: nmcliConnectionsView
-                            model:NetworkService.nmcliConnectionsList
+                            model: NetworkService.nmcliConnectionsList
                             width: controls.width
-                            delegate: HoverArea {
+                            delegate: Rows.Row {
+                                Layout.fillWidth: true
                                 required property var modelData
-                                implicitWidth: controls.width
-                                implicitHeight: nmcliConnectionsViewRow.implicitHeight + 2 * controls.spacing
-                                RowLayout {
-                                    id: nmcliConnectionsViewRow
-                                    width: parent.width - 2 * Globals.spacing
-                                    anchors.centerIn: parent
-                                    spacing: 0
-                                    Icon {
-                                        id: nmcliConnectionsItemIcon
-                                        icon: modelData.icon
-                                    }
-                                    Text {
-                                        text: modelData["connection.id"]
-                                        color: Matugen.on_surface
-                                    }
-                                    Item {
-                                        Layout.fillWidth: true
-                                    }
-                                    IconButton {
-                                        id: nmcliConnectionsMenuIcon
-                                        hoverColor: Matugen.primary_a
-                                        icon: "document-edit"
-                                        tooltip: "Edit this connection"
-                                    }
+                                Icon {
+                                    id: nmcliConnectionsItemIcon
+                                    icon: modelData.icon
+                                }
+                                Text {
+                                    text: modelData["connection.id"]
+                                    color: Matugen.on_surface
+                                }
+                                Item {
+                                    Layout.fillWidth: true
+                                }
+                                IconButton {
+                                    id: nmcliConnectionsMenuIcon
+                                    hoverColor: Matugen.primary_a
+                                    icon: "document-edit"
+                                    tooltip: "Edit this connection"
                                 }
                                 tooltip: modelData.activated ? "Connected" : "Not connected"
                                 onClicked: controlsRoot.toggleNmcliConnection(modelData)

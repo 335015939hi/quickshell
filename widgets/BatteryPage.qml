@@ -4,6 +4,7 @@ import QtQuick.Controls
 import Quickshell.Io
 import Quickshell.Services.UPower
 import qs
+import qs.rows as Rows
 import qs.services
 
 PageView {
@@ -100,41 +101,19 @@ PageView {
             BrightnessSlider {
                 Layout.fillWidth: true
             }
-            HoverArea {
-                implicitWidth: pageRoot.width
-                implicitHeight: resetBrightnessRow.height + 2 * Globals.spacing
-                RowLayout {
-                    id: resetBrightnessRow
-                    width: pageRoot.width - 2 * Globals.spacing
-                    anchors.centerIn: parent
-                    Text {
-                        Layout.fillWidth: true
-                        text: "Stop brightness change when switching profiles"
-                        color: Matugen.on_surface
-                    }
-
-                    ToggleSwitch {
-                        checked: Globals.brightnessResetOnProfileChange
-                        onCheck: function () {
-                            Globals.brightnessResetOnProfileChange = !Globals.brightnessResetOnProfileChange;
-                        }
-                    }
-                }
-                onClicked: {
+            Rows.Switch {
+                Layout.fillWidth: true
+                text: "Stop brightness change when switching profiles"
+                checked: Globals.brightnessResetOnProfileChange
+                onToggle: {
                     Globals.brightnessResetOnProfileChange = !Globals.brightnessResetOnProfileChange;
                 }
             }
 
             //machine specific code
             //system76 charging thresholds
-            Text {
+            Rows.Header {
                 text: "Charging thresholds (" + BatteryService.chargeThresholdStart + "-" + BatteryService.chargeThresholdEnd + "%)"
-                color: Matugen.on_surface
-            }
-            Rectangle {
-                height: 1
-                color: Matugen.primary
-                Layout.fillWidth: true
             }
             RowLayout {
                 Layout.fillWidth: true

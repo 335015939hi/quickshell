@@ -40,13 +40,10 @@ PageView {
                         }
                     }
                 }
-                Rows.Seperator {}
 
-                Text {
+                Rows.Header {
                     text: "Capture outputs"
-                    color: Matugen.on_surface
                 }
-                Rows.Seperator {}
 
                 Rows.Switch {
                     id: usePortalRow
@@ -78,14 +75,8 @@ PageView {
                     }
                 }
 
-                Text {
+                Rows.Header {
                     text: "Capture audio"
-                    color: Matugen.on_surface
-                }
-                Rectangle {
-                    width: parent.width
-                    height: 1
-                    color: Matugen.primary
                 }
                 Repeater {
                     model: ScreenRecordService.audioDevices

@@ -5,6 +5,7 @@ import Quickshell.Io
 import QtQuick.Layouts
 import QtQuick.Controls
 import qs
+import qs.rows as Rows
 import qs.services
 
 PageView {
@@ -14,26 +15,11 @@ PageView {
         ScrollView {
             ColumnLayout {
                 width: parent.width
-                HoverArea {
-                    width: parent.width
-                    height: backgroundPollRow.height + 2 * Globals.spacing
-                    RowLayout {
-                        id: backgroundPollRow
-                        width: parent.width - 2 * Globals.spacing
-                        anchors.centerIn: parent
-                        Text {
-                            text: "Enable background polling"
-                            Layout.fillWidth: true
-                            color: Matugen.on_surface
-                        }
-                        ToggleSwitch {
-                            checked: CPUService.backgroundPolling
-                            onCheck: () => {
-                                CPUService.backgroundPolling = !CPUService.backgroundPolling;
-                            }
-                        }
-                    }
-                    onClicked: {
+                Rows.Switch {
+                    Layout.fillWidth: true
+                    text: "Enable background polling"
+                    checked: CPUService.backgroundPolling
+                    onToggle: {
                         CPUService.backgroundPolling = !CPUService.backgroundPolling;
                     }
                 }
