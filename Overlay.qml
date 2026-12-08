@@ -112,7 +112,7 @@ PanelWindow {
                     }
                 }
                 Repeater {
-                    model: Globals.notifications.trackedNotifications
+                    model: NotificationService.notifications.trackedNotifications
                     delegate: NotificationCard {
                         required property var modelData
                         notif: modelData
@@ -149,22 +149,30 @@ PanelWindow {
         }
     }
     Connections {
-        target: Globals.notifications
+        target: NotificationService.notifications
         function onNotification(notification) {
-            if (Globals.suspendNotificationPopup <= 0) {
+            if (NotificationService.suspendNotificationPopup <= 0) {
                 root.expand();
                 console.log("New notification:", notification.summary);
             }
         }
     }
     Connections {
-        target: Globals.notifications.trackedNotifications
+        target: NotificationService.notifications.trackedNotifications
 
         function onObjectRemovedPost(notification, index) {
-            if (Globals.notifications.trackedNotifications.values.length === 0) {
+            if (NotificationService.notifications.trackedNotifications.values.length === 0) {
                 if (!(root.showVolume && root.showBrightness)) {
                     root.expanded = false;
                 }
+            }
+        }
+    }
+    Connections {
+        target: NotificationService
+        function onSuspendNotificationPopupChanged() {
+            if (!(root.showVolume && root.showBrightness)) {
+                root.expanded = false;
             }
         }
     }
@@ -178,7 +186,7 @@ PanelWindow {
     Timer {
         id: hideTimer
         interval: Globals.animationTime * 4
-        running: root.expanded && !hover.hovered && Globals.notifications.trackedNotifications.values.length == 0
+        running: root.expanded && !hover.hovered && NotificationService.notifications.trackedNotifications.values.length == 0
         onTriggered: {
             root.expanded = false;
         }

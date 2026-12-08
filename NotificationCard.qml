@@ -390,9 +390,9 @@ HoverArea {
         to: 0
 
         duration: root.timeoutMs
-        running: root.timeoutMs > 0 && !root.closing
+        running: root.timeoutMs > 0 && !root.closing && !root.finished
 
-        paused: root.containsMouse || replyField.activeFocus
+        paused: running && (root.containsMouse || replyField.activeFocus)
 
         easing.type: Easing.Linear
 

@@ -81,27 +81,6 @@ Singleton {
     //reset the brightness to previous value when changing power profiles
     property bool brightnessResetOnProfileChange: true
 
-    //notifications
-    property alias notifications: notificationServer
-
-    NotificationServer {
-        id: notificationServer
-        actionsSupported: true
-        actionIconsSupported: true
-        bodySupported: true
-        bodyMarkupSupported: true
-        bodyHyperlinksSupported: true
-        bodyImagesSupported: true
-        imageSupported: true
-        inlineReplySupported: true
-        keepOnReload: false
-        persistenceSupported: false
-        onNotification: notification => {
-            notification.tracked = true;
-            console.log(notification.appName, notification.summary, notification.body);
-        }
-    }
-
     //system stats polling
     property int pollIntervalMs: 500
     property int sysmonRememberUnits: 360

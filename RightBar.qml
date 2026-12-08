@@ -71,6 +71,9 @@ Slide {
                                 NetworkButton {
                                     pageStack: stack
                                 }
+                                NotificationButton {
+                                    pageStack: stack
+                                }
                                 WallpaperPicker {
                                     pageStack: stack
                                 }
