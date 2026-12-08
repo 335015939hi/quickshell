@@ -12,28 +12,16 @@ Singleton {
     property int suspendNotificationPopup: 0
     property int unreadCount: 0
 
-    readonly property int activeCount: _activeEntries.values.length
-
-    property alias popupNotifications: _popupNotifications
-    ObjectModel {
-        id: _popupNotifications
-    }
-
-    property alias centerNotifications: _centerNotifications
-    ObjectModel {
-        id: _centerNotifications
-    }
+    // Use reactive JS-array properties for mutable collections. Quickshell's
+    // ObjectModel is an uncreatable, read-only view into an existing model.
+    readonly property int activeCount: activeEntries.length
+    property var popupNotifications: []
+    property var centerNotifications: []
+    property var activeEntries: []
 
     property alias history: _history
     ListModel {
         id: _history
-    }
-
-    // Keep the original Notification objects in this model while they are
-    // actionable. The popup and center models contain references to entries
-    // from this model, never copies of the notification itself.
-    ObjectModel {
-        id: _activeEntries
     }
 
     Component {
@@ -47,13 +35,11 @@ Singleton {
     }
 
     function removeFromModel(model, entry) {
-        const index = model.indexOf(entry);
-        if (index >= 0)
-            model.remove(index);
+        return model.filter(item => item !== entry);
     }
 
     function findEntry(notification) {
-        for (const entry of _activeEntries.values) {
+        for (const entry of activeEntries) {
             if (entry.notification === notification)
                 return entry;
         }
@@ -65,10 +51,10 @@ Singleton {
         if (!entry || entry.deleted)
             return;
 
-        removeFromModel(_popupNotifications, entry);
+        popupNotifications = removeFromModel(popupNotifications, entry);
 
-        if (_centerNotifications.indexOf(entry) < 0)
-            _centerNotifications.insert(0, entry);
+        if (centerNotifications.indexOf(entry) < 0)
+            centerNotifications = [entry].concat(centerNotifications);
     }
 
     // Expiration only ends the toast. Do not call Notification.expire():
@@ -81,7 +67,7 @@ Singleton {
     }
 
     function movePopupsToCenter() {
-        const entries = _popupNotifications.values.slice();
+        const entries = popupNotifications.slice();
 
         for (const entry of entries)
             moveToCenter(entry);
@@ -127,10 +113,9 @@ Singleton {
             _history.remove(index);
     }
 
-    // Clear non-resident notifications, retaining resident notifications
-    // that are intended to remain until explicitly closed by their source.
+    // Clear non-resident notifications, retaining resident notifications.
     function clearNotifications() {
-        const entries = _activeEntries.values.slice();
+        const entries = activeEntries.slice();
 
         for (const entry of entries) {
             if (!entry.notification.resident)
@@ -148,9 +133,9 @@ Singleton {
         if (!entry)
             return;
 
-        removeFromModel(_popupNotifications, entry);
-        removeFromModel(_centerNotifications, entry);
-        removeFromModel(_activeEntries, entry);
+        popupNotifications = removeFromModel(popupNotifications, entry);
+        centerNotifications = removeFromModel(centerNotifications, entry);
+        activeEntries = removeFromModel(activeEntries, entry);
 
         if (entry.unread)
             unreadCount = Math.max(0, unreadCount - 1);
@@ -217,12 +202,12 @@ Singleton {
                 return;
             }
 
-            _activeEntries.insert(0, entry);
+            activeEntries = [entry].concat(activeEntries);
 
             if (root.suspendNotificationPopup > 0)
-                _centerNotifications.insert(0, entry);
+                centerNotifications = [entry].concat(centerNotifications);
             else
-                _popupNotifications.insert(0, entry);
+                popupNotifications = [entry].concat(popupNotifications);
 
             root.unreadCount++;
 

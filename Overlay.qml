@@ -159,10 +159,10 @@ PanelWindow {
         }
     }
     Connections {
-        target: NotificationService.popupNotifications
+        target: NotificationService
 
-        function onObjectRemovedPost(notification, index) {
-            if (NotificationService.popupNotifications.values.length === 0) {
+        function onPopupNotificationsChanged() {
+            if (NotificationService.popupNotifications.length === 0) {
                 if (!(root.showVolume && root.showBrightness))
                     root.expanded = false;
             }
@@ -185,7 +185,7 @@ PanelWindow {
     Timer {
         id: hideTimer
         interval: Globals.animationTime * 4
-        running: root.expanded && !hover.hovered && NotificationService.popupNotifications.values.length === 0
+        running: root.expanded && !hover.hovered && NotificationService.popupNotifications.length === 0
         onTriggered: {
             root.expanded = false;
         }

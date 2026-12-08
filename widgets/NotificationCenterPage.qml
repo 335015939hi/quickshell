@@ -68,7 +68,7 @@ PageView {
             }
 
             Rows.Seperator {
-                visible: NotificationService.centerNotifications.values.length > 0 && NotificationService.history.count > 0
+                visible: NotificationService.centerNotifications.length > 0 && NotificationService.history.count > 0
             }
 
             Repeater {
