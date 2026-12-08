@@ -89,7 +89,6 @@ PanelWindow {
                     BrightnessSlider {
                         id: brightness
                         suspendBrightnessChangePopup: false
-                        //implicitHeight: 20
                         anchors.fill: parent
                     }
                 }
@@ -112,10 +111,12 @@ PanelWindow {
                     }
                 }
                 Repeater {
-                    model: NotificationService.notifications.trackedNotifications
+                    model: NotificationService.popupNotifications
+
                     delegate: NotificationCard {
                         required property var modelData
-                        notif: modelData
+                        entry: modelData
+                        notif: modelData.notification
                         Layout.fillWidth: true
                     }
                 }
@@ -158,22 +159,20 @@ PanelWindow {
         }
     }
     Connections {
-        target: NotificationService.notifications.trackedNotifications
+        target: NotificationService.popupNotifications
 
         function onObjectRemovedPost(notification, index) {
-            if (NotificationService.notifications.trackedNotifications.values.length === 0) {
-                if (!(root.showVolume && root.showBrightness)) {
+            if (NotificationService.popupNotifications.values.length === 0) {
+                if (!(root.showVolume && root.showBrightness))
                     root.expanded = false;
-                }
             }
         }
     }
     Connections {
         target: NotificationService
         function onSuspendNotificationPopupChanged() {
-            if (!(root.showVolume && root.showBrightness)) {
+            if (!(root.showVolume && root.showBrightness))
                 root.expanded = false;
-            }
         }
     }
     HoverHandler {
@@ -186,7 +185,7 @@ PanelWindow {
     Timer {
         id: hideTimer
         interval: Globals.animationTime * 4
-        running: root.expanded && !hover.hovered && NotificationService.notifications.trackedNotifications.values.length == 0
+        running: root.expanded && !hover.hovered && NotificationService.popupNotifications.values.length === 0
         onTriggered: {
             root.expanded = false;
         }

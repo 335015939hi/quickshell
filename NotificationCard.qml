@@ -5,11 +5,17 @@ import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.Notifications
 import qs
+import qs.services
 
 HoverArea {
     id: root
 
     required property var notif
+    property var entry: null
+    property bool inCenter: false
+    property bool isHistory: false
+    property int historyIndex: -1
+    property bool allowExpiry: true
 
     property color foreground: Matugen.on_surface
     property color accent: Matugen.primary
@@ -17,8 +23,6 @@ HoverArea {
     property bool closing: false
     property real remaining: 1.0
     property int defaultTimeoutMs: 5000
-
-    signal removalFinished
 
     // Notification properties
     readonly property int notificationId: notif.id
@@ -33,17 +37,18 @@ HoverArea {
     readonly property bool isCritical: urgency === NotificationUrgency.Critical
     readonly property bool isLowUrgency: urgency === NotificationUrgency.Low
 
-    readonly property bool isResident: notif.resident
-    readonly property bool isTransient: notif.transient
-    readonly property bool isTracked: notif.tracked
-    readonly property bool fromLastGeneration: notif.lastGeneration
+    readonly property bool isResident: Boolean(notif.resident)
+    readonly property bool isTransient: Boolean(notif.transient)
+    readonly property bool isTracked: entry !== null && Boolean(notif.tracked)
+    readonly property bool isUnread: entry !== null && entry.unread
+    readonly property bool fromLastGeneration: Boolean(notif.lastGeneration)
 
     readonly property var hints: notif.hints
-    readonly property var actions: notif.actions
+    readonly property var actions: notif.actions || []
 
-    readonly property bool hasActionIcons: notif.hasActionIcons
-    readonly property bool hasInlineReply: notif.hasInlineReply
-    readonly property string inlineReplyPlaceholder: notif.inlineReplyPlaceholder
+    readonly property bool hasActionIcons: Boolean(notif.hasActionIcons)
+    readonly property bool hasInlineReply: !isHistory && Boolean(notif.hasInlineReply)
+    readonly property string inlineReplyPlaceholder: notif.inlineReplyPlaceholder || ""
 
     readonly property color urgencyColor: isCritical ? Matugen.error : isLowUrgency ? Matugen.outline : accent
 
@@ -59,22 +64,21 @@ HoverArea {
         return Math.round(seconds * 1000);
     }
 
-    // The default action is hidden from the button row.
-    // When action icons are supported, identifiers become icon names,
-    // so all actions must be displayed.
+    // The default action is hidden from the button row unless action icons
+    // are supported, in which case all action identifiers are icon names.
     readonly property var visibleActions: {
-        const list = notif.actions || [];
+        if (isHistory)
+            return [];
 
-        if (notif.hasActionIcons)
+        const list = actions;
+
+        if (hasActionIcons)
             return list;
 
         return list.filter(a => a.identifier !== "default");
     }
 
     width: 360
-
-    // Do not assign implicitHeight. HoverArea already calculates it
-    // from its content. Calculate the actual height from the layout.
     height: contentColumn.implicitHeight + 2 * Globals.spacing
 
     opacity: closing ? 0 : 1
@@ -96,43 +100,56 @@ HoverArea {
     function applicationIconSource() {
         const icon = appIcon || desktopEntry || "application-x-executable";
 
-        if (icon.startsWith("/") || icon.startsWith("file:") || icon.includes("://")) {
+        if (icon.startsWith("/") || icon.startsWith("file:") || icon.includes("://"))
             return Quickshell.iconPath(icon);
-        }
 
-        return Quickshell.iconPath("application-x-executable");
+        return Quickshell.iconPath(icon);
     }
 
     function activateDefaultAction() {
-        // The identifier is replaced with an icon name when
-        // action icons are supported. In that case, we cannot
-        // reliably identify the default action through this API.
-        if (!hasActionIcons) {
-            const action = actions.find(a => a.identifier === "default");
+        if (isHistory || !entry)
+            return;
 
-            if (action) {
-                action.invoke();
-                return;
-            }
+        const notification = notif;
+        const actionList = actions;
+        const defaultAction = !hasActionIcons ? actionList.find(a => a.identifier === "default") : null;
+
+        NotificationService.markRead(entry);
+
+        if (defaultAction) {
+            defaultAction.invoke();
+            return;
         }
 
-        notif.dismiss();
+        NotificationService.dismissNotification(entry);
     }
 
     function sendReply() {
         const text = replyField.text.trim();
 
-        if (!text || !hasInlineReply)
+        if (!text || !hasInlineReply || !entry)
             return;
 
-        notif.sendInlineReply(text);
+        const notification = notif;
+        NotificationService.markRead(entry);
+        notification.sendInlineReply(text);
         replyField.clear();
     }
 
-    // Keep the notification alive until its exit animation finishes.
+    function closeCard() {
+        if (isHistory) {
+            NotificationService.removeHistory(historyIndex);
+        } else if (inCenter) {
+            NotificationService.removeNotification(entry);
+        } else {
+            NotificationService.dismissNotification(entry);
+        }
+    }
+
+    // Retain the live Quickshell notification while its card is displayed.
     RetainableLock {
-        object: root.notif
-        locked: true
+        object: root.entry !== null ? root.notif : null
+        locked: root.entry !== null
     }
 
     ColumnLayout {
@@ -180,27 +197,28 @@ HoverArea {
                     color: root.foreground
                     font.pixelSize: 14
                     font.bold: true
-
                     wrapMode: Text.Wrap
                 }
             }
 
-            // Urgency indicator
             Rectangle {
                 Layout.preferredWidth: 7
                 Layout.preferredHeight: 7
 
                 radius: 4
-                color: root.urgencyColor
+                color: root.isUnread ? root.urgencyColor : "transparent"
+                border.width: root.isUnread ? 0 : 1
+                border.color: root.foreground
+                opacity: root.isUnread ? 1 : 0.25
             }
 
-            // Dismiss
+            // Dismiss a popup into history; remove a center/history entry.
             HoverArea {
                 Layout.preferredWidth: 28
                 Layout.preferredHeight: 28
 
                 radius: 8
-                tooltip: "Dismiss"
+                tooltip: root.isHistory ? "Remove from history" : root.inCenter ? "Remove notification" : "Dismiss"
 
                 Text {
                     anchors.fill: parent
@@ -213,7 +231,7 @@ HoverArea {
                     verticalAlignment: Text.AlignVCenter
                 }
 
-                onClicked: root.notif.dismiss()
+                onClicked: root.closeCard()
             }
         }
 
@@ -272,7 +290,6 @@ HoverArea {
                     property string displayText: modelData.text || (root.hasActionIcons ? "" : "Click")
 
                     width: Math.min(actionsFlow.width, Math.max(64, actionLabel.implicitWidth + (root.hasActionIcons ? 42 : 20)))
-
                     height: 32
                     radius: 8
 
@@ -299,7 +316,13 @@ HoverArea {
                         }
                     }
 
-                    onClicked: actionButton.modelData.invoke()
+                    onClicked: {
+                        const action = actionButton.modelData;
+                        const entry = root.entry;
+
+                        NotificationService.markRead(entry);
+                        action.invoke();
+                    }
                 }
             }
         }
@@ -356,12 +379,12 @@ HoverArea {
             }
         }
 
-        // Expiration progress
+        // Expiration progress is only shown while this is a toast.
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 3
 
-            visible: root.timeoutMs > 0
+            visible: root.allowExpiry && root.timeoutMs > 0 && !root.inCenter && !root.isHistory
 
             radius: 2
             color: Matugen.on_surface_a
@@ -379,7 +402,6 @@ HoverArea {
         }
     }
 
-    // Lifetime timer
     NumberAnimation {
         id: expiryAnimation
 
@@ -390,7 +412,7 @@ HoverArea {
         to: 0
 
         duration: root.timeoutMs
-        running: root.timeoutMs > 0 && !root.closing && !root.finished
+        running: root.allowExpiry && root.timeoutMs > 0 && !root.closing && !root.inCenter && !root.isHistory && root.isTracked
 
         paused: running && (root.containsMouse || replyField.activeFocus)
 
@@ -398,26 +420,26 @@ HoverArea {
 
         onFinished: {
             if (root.isTracked && !root.closing)
-                root.notif.expire();
+                root.closing = true;
         }
     }
 
-    // Removal animation
     Timer {
         id: removalTimer
 
         interval: Globals.animationTime + 20
         repeat: false
 
-        onTriggered: root.removalFinished()
+        onTriggered: NotificationService.expireNotification(root.entry)
     }
 
-    onClicked: root.activateDefaultAction()
+    onClicked: {
+        if (!isHistory)
+            root.activateDefaultAction();
+    }
 
     onClosingChanged: {
-        if (closing && !removalTimer.running) {
-            expiryAnimation.stop();
+        if (closing && !removalTimer.running)
             removalTimer.start();
-        }
     }
 }
