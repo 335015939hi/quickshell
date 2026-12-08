@@ -144,9 +144,12 @@ PanelWindow {
                     model: NotificationService.popupNotifications
 
                     delegate: NotificationCard {
-                        required property var modelData
-                        entry: modelData
-                        notif: modelData.notification
+                        required property int uid
+
+                        property var notificationEntry: NotificationService.findEntryByUid(uid)
+
+                        entry: notificationEntry
+                        notif: notificationEntry ? notificationEntry.notification : null
                         Layout.fillWidth: true
                     }
                 }
@@ -192,8 +195,8 @@ PanelWindow {
     Connections {
         target: NotificationService
 
-        function onPopupNotificationsChanged() {
-            if (NotificationService.popupNotifications.length > 0)
+        function onPopupCountChanged() {
+            if (NotificationService.popupCount > 0)
                 root.expanded = true;
             else
                 root.closeIfIdle();
@@ -205,7 +208,7 @@ PanelWindow {
     // not stop or restart either media timeout.
 
     function closeIfIdle() {
-        if (NotificationService.popupNotifications.length === 0
+        if (NotificationService.popupCount === 0
                 && !root.showBrightness
                 && !root.showVolume) {
             root.expanded = false;

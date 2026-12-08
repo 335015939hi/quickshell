@@ -12,12 +12,19 @@ Singleton {
     property int suspendNotificationPopup: 0
     property int unreadCount: 0
 
-    // Use reactive JS-array properties for mutable collections. Quickshell's
-    // ObjectModel is an uncreatable, read-only view into an existing model.
+    // The popup queue is a ListModel so insertions/removals update only one
+    // delegate. A JavaScript array replacement resets a Repeater and restarts
+    // every remaining notification's expiration animation.
     readonly property int activeCount: activeEntries.length
-    property var popupNotifications: []
+    readonly property int popupCount: _popupNotifications.count
+    property alias popupNotifications: _popupNotifications
     property var centerNotifications: []
     property var activeEntries: []
+    property int nextEntryUid: 1
+
+    ListModel {
+        id: _popupNotifications
+    }
 
     property alias history: _history
     ListModel {
@@ -29,6 +36,7 @@ Singleton {
 
         QtObject {
             property var notification: null
+            property int uid: 0
             property bool unread: true
             property bool deleted: false
         }
@@ -47,11 +55,41 @@ Singleton {
         return null;
     }
 
+    function findEntryByUid(uid) {
+        for (const entry of activeEntries) {
+            if (entry.uid === uid)
+                return entry;
+        }
+
+        return null;
+    }
+
+    function popupIndexForEntry(entry) {
+        for (let i = 0; i < _popupNotifications.count; ++i) {
+            if (_popupNotifications.get(i).uid === entry.uid)
+                return i;
+        }
+
+        return -1;
+    }
+
+    function addPopup(entry) {
+        _popupNotifications.insert(0, {
+            uid: entry.uid
+        });
+    }
+
+    function removePopup(entry) {
+        const index = popupIndexForEntry(entry);
+        if (index >= 0)
+            _popupNotifications.remove(index);
+    }
+
     function moveToCenter(entry) {
         if (!entry || entry.deleted)
             return;
 
-        popupNotifications = removeFromModel(popupNotifications, entry);
+        removePopup(entry);
 
         if (centerNotifications.indexOf(entry) < 0)
             centerNotifications = [entry].concat(centerNotifications);
@@ -67,7 +105,13 @@ Singleton {
     }
 
     function movePopupsToCenter() {
-        const entries = popupNotifications.slice();
+        const entries = [];
+
+        for (let i = 0; i < _popupNotifications.count; ++i) {
+            const entry = findEntryByUid(_popupNotifications.get(i).uid);
+            if (entry)
+                entries.push(entry);
+        }
 
         for (const entry of entries)
             moveToCenter(entry);
@@ -131,7 +175,7 @@ Singleton {
         if (!entry)
             return;
 
-        popupNotifications = removeFromModel(popupNotifications, entry);
+        removePopup(entry);
         centerNotifications = removeFromModel(centerNotifications, entry);
         activeEntries = removeFromModel(activeEntries, entry);
 
@@ -192,7 +236,8 @@ Singleton {
             notification.tracked = true;
 
             const entry = entryComponent.createObject(root, {
-                notification: notification
+                notification: notification,
+                uid: root.nextEntryUid++
             });
 
             if (!entry) {
@@ -205,7 +250,7 @@ Singleton {
             if (root.suspendNotificationPopup > 0)
                 centerNotifications = [entry].concat(centerNotifications);
             else
-                popupNotifications = [entry].concat(popupNotifications);
+                addPopup(entry);
 
             root.unreadCount++;
 
