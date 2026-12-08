@@ -30,8 +30,10 @@ Singleton {
             if (root.lastTimeIndex < 0) {
                 root.lastTimeIndex = 0;
             }
+            caffineInhibitor.running = true;
         } else {
             root.lastTimeIndex = -1;
+            caffineInhibitor.running = false;
         }
     }
 
@@ -72,13 +74,15 @@ Singleton {
         return r;
     }
     onBlockWhatChanged: {
-        caffineInhibitor.running = false;
-        caffineInhibitor.running = true;
+        if (caffineInhibitor.running) {
+            caffineInhibitor.running = false;
+            caffineInhibitor.running = true;
+        }
     }
     Process {
         id: caffineInhibitor
         command: ["systemd-inhibit", root.blockWhat, "--who=Quickshell", "--why=Caffeine mode enabled", "--mode=block", "sleep", "infinity"]
-        running: root.enabled
+        running: false
     }
     Timer {
         id: caffeineTimer
