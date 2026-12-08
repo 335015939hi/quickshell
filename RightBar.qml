@@ -64,6 +64,7 @@ Slide {
                             }
                             Flow {
                                 Layout.fillWidth: true
+                                spacing: Globals.spacing
                                 Battery {
                                     pageStack: stack
                                 }
@@ -73,7 +74,9 @@ Slide {
                                 WallpaperPicker {
                                     pageStack: stack
                                 }
-                                BluetoothButton {}
+                                BluetoothButton {
+                                    pageStack: stack
+                                }
                                 ScreenRecordButton {
                                     pageStack: stack
                                 }

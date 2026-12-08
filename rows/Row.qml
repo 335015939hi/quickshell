@@ -8,6 +8,8 @@ HoverArea {
     property alias spacing: row.spacing
 
     height: row.height + 2 * Globals.spacing
+    Layout.preferredHeight: height
+    Layout.fillWidth: true
 
     RowLayout {
         id: row
