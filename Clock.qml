@@ -19,6 +19,7 @@ HoverArea {
             pixelSize: root.textSize
         }
         text: Qt.formatDateTime(Globals.currentTime, root.format)
+        color: Matugen.on_surface
     }
     tooltip: Qt.formatDateTime(Globals.currentTime, root.tooltipFormat)
 }
