@@ -6,6 +6,7 @@ import QtQuick
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import qs.widgets
+import "lock" as Lock
 
 ShellRoot {
     Bar {
@@ -44,6 +45,7 @@ ShellRoot {
     }
     Wallpaper {}
     Overlay {}
+    Lock.LockScreen {}
 
     IpcHandler {
         target: "bars"
