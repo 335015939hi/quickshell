@@ -444,7 +444,7 @@ Scope {
 
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
-                        cache: false
+                        cache: true
                         smooth: true
 
                         sourceSize: Qt.size(Math.ceil(scene.width * Screen.devicePixelRatio), Math.ceil(scene.height * Screen.devicePixelRatio))
@@ -471,7 +471,7 @@ Scope {
 
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
-                        cache: false
+                        cache: true
                         smooth: true
 
                         sourceSize: Qt.size(Math.ceil(scene.width * Screen.devicePixelRatio), Math.ceil(scene.height * Screen.devicePixelRatio))
