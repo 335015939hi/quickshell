@@ -87,7 +87,7 @@ MouseArea {
                 visible: !CaffeineService.enabled
                 icon: "system-suspend-symbolic"
                 iconSize: 40
-                command: "systemctl suspend"
+                command: MiscConfig.sleepCmd
             }
             Item {
                 Layout.fillWidth: true

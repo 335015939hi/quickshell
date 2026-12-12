@@ -81,6 +81,9 @@ Singleton {
     //reset the brightness to previous value when changing power profiles
     property bool brightnessResetOnProfileChange: true
 
+    //screen is locked. needed for idle service
+    property bool screenLocked: false
+
     //system stats polling
     property int pollIntervalMs: 500
     property int sysmonRememberUnits: 360

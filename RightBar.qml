@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import qs.widgets
 import qs
+import qs.services
 
 Slide {
     id: root
@@ -113,7 +114,7 @@ Slide {
                                         onClicked: {
                                             sessionConfirmText.text = "Shutdown?";
                                             sessionConfirm.opened = true;
-                                            sessionConfirm.command = "systemctl poweroff";
+                                            sessionConfirm.command = MiscConfig.shutdownCmd;
                                         }
                                     }
                                     IconButton {
@@ -123,7 +124,7 @@ Slide {
                                         onClicked: {
                                             sessionConfirmText.text = "Reboot?";
                                             sessionConfirm.opened = true;
-                                            sessionConfirm.command = "systemctl reboot";
+                                            sessionConfirm.command = MiscConfig.rebootCmd;
                                         }
                                     }
                                     IconButton {
@@ -133,19 +134,19 @@ Slide {
                                         onClicked: {
                                             sessionConfirmText.text = "Logout?";
                                             sessionConfirm.opened = true;
-                                            sessionConfirm.command = "hyprshutdown";
+                                            sessionConfirm.command = MiscConfig.logoutCmd;
                                         }
                                     }
                                     IconButton {
                                         icon: "system-suspend-symbolic"
                                         iconSize: 40
-                                        command: "hyprlock & disown;sleep 0.5;systemctl suspend"
+                                        command: MiscConfig.sleepCmd
                                         tooltip: "Sleep"
                                     }
                                     IconButton {
                                         icon: "system-lock-screen-symbolic"
                                         iconSize: 40
-                                        command: "hyprlock & disown"
+                                        command: MiscConfig.lockCmd
                                         tooltip: "Lock screen"
                                     }
                                     Behavior on opacity {

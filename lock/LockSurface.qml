@@ -53,12 +53,15 @@ WlSessionLockSurface {
         slide.stop();
         slide.to = 1;
         slide.start();
+
+        Globals.screenLocked = true;
     }
 
     function unlock() {
         slide.stop();
         slide.to = 0;
         slide.start();
+        Globals.screenLocked = false;
     }
 
     onUnlockRequestedChanged: {
