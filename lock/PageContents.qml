@@ -6,8 +6,9 @@ import qs
 import qs.widgets
 import qs.services
 import Quickshell.Services.Pam
+import Quickshell
 
-Item {
+MouseArea {
     id: root
 
     Wallpaper {
@@ -31,22 +32,37 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
 
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Globals.animationTime
+                        easing.type: Easing.InOutCubic
+                    }
+                }
+
                 // Clock
                 ColumnLayout {
                     id: clock
                     anchors.centerIn: parent
+                    property color color: Matugen.on_primary
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Globals.animationTime
+                            easing.type: Easing.InOutCubic
+                        }
+                    }
+
                     Clock {
                         Layout.alignment: Qt.AlignHCenter
                         textSize: 64
                         hoverColor: "transparent"
-                        color: Matugen.on_primary
+                        color: parent.color
                     }
                     Clock {
                         Layout.alignment: Qt.AlignHCenter
                         format: "dddd, MMMM d yyyy"
                         textSize: 24
                         hoverColor: "transparent"
-                        color: Matugen.on_primary
+                        color: parent.color
                     }
                 }
             }
@@ -70,38 +86,77 @@ Item {
             IconButton {
                 visible: !CaffeineService.enabled
                 icon: "system-suspend-symbolic"
-                text: "Sleep"
                 iconSize: 40
                 command: "systemctl suspend"
-                tooltip: "Sleep"
             }
             Item {
                 Layout.fillWidth: true
             }
             IconButton {
                 icon: "viewimage-symbolic"
+                iconSize: 40
                 onClicked: {
-                    pageStack.pushPageView(wallpaperPickerPage);
-                }
-                WallpaperPickerPage {
-                    id: wallpaperPickerPage
-                    cardsPerRow: 3
-                    cardHeight: 132
-                    configPage: null//disable config for better security
+                    wallpaperSlide.showing = true;
                 }
             }
         }
     }
 
+    onClicked: {
+        keyboardSink.forceActiveFocus();
+        wallpaperSlide.showing = false;
+    }
+
     Rectangle {
+        id: wallpaperSlide
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         width: Screen.width / 4
-        x: Screen.width - (pageStack.pageViewDepth > 0 ? width : 0)
+        property bool showing: false
+        x: Screen.width - (showing ? width : 0)
+        Behavior on x {
+            NumberAnimation {
+                duration: Globals.animationTime
+                easing.type: Easing.InOutCubic
+            }
+        }
         color: Matugen.surface_a
-        PageStack {
-            id: pageStack
+        Rectangle {
+            width: 1
+            anchors.left: parent.left
+            height: parent.height
+            color: Matugen.primary
+        }
+        Loader {
             anchors.fill: parent
+            active: wallpaperSlide.x != Screen.width
+            sourceComponent: Component {
+                RowLayout {
+                    anchors.fill: parent
+                    Item {
+                        Layout.preferredWidth: Globals.spacing
+                    }
+                    PageStack {
+                        id: pageStack
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        initialPageView: wallpaperPickerPage
+                        WallpaperPickerPage {
+                            id: wallpaperPickerPage
+                            cardsPerRow: 3
+                            cardHeight: 132
+                            configPage: null//disable config for better security
+                        }
+                        onExit: {
+                            wallpaperSlide.showing = false;
+                            keyboardSink.forceActiveFocus();
+                        }
+                    }
+                    Item {
+                        Layout.preferredWidth: Globals.spacing
+                    }
+                }
+            }
         }
     }
 

@@ -150,9 +150,16 @@ Item {
 
                 color: Matugen.primary
 
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Globals.animationTime
+                        easing.type: Easing.InOutCubic
+                    }
+                }
+
                 // Entrance animation
                 opacity: 0
-                scale: 0.5
+                scale: 0
 
                 Component.onCompleted: {
                     opacity = 1;
