@@ -74,7 +74,7 @@ Slide {
                                 NotificationButton {
                                     pageStack: stack
                                 }
-                                WallpaperPicker {
+                                WallpaperPickerButton {
                                     pageStack: stack
                                 }
                                 BluetoothButton {
