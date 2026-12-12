@@ -22,18 +22,8 @@ Singleton {
     }
 
     //some global UI constants
-    property int animationTime: {
-        let x = Config.read("animation-time");
-        if (x == undefined)
-            return 250;
-        return x;
-    }
-    property int spacing: {
-        let x = Config.read("spacing");
-        if (x == undefined)
-            return 8;
-        return x;
-    }
+    property int animationTime: 250
+    property int spacing: 8
 
     function rotateHue(color, degrees) {
         return Qt.hsva(((color.hsvHue + degrees) % 360) / 360, color.hsvSaturation, color.hsvValue, color.a);
@@ -68,7 +58,6 @@ Singleton {
         darkModeProcSet.exec(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", scheme]);
     }
     onWallpaperChanged: {
-        console.log(root.wallpaper);
         Quickshell.execDetached(["applytheme.sh", root.wallpaper]);
     }
 
@@ -125,5 +114,12 @@ Singleton {
             if (!memoryPoll.running)
                 memoryPoll.running = true;
         }
+    }
+    Component.onCompleted: {
+        let x;
+        x = Config.read("animation-time");
+        root.animationTime = x === undefined ? root.animationTime : x;
+        x = Config.read("spacing");
+        root.spacing = x === undefined ? root.spacing : x;
     }
 }

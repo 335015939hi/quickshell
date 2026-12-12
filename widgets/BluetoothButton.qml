@@ -22,7 +22,7 @@ Column {
     }
     ToggleSwitch {
         checked: BluetoothService.enabled
-        onCheck: function () {
+        onCheck: {
             BluetoothService.togglePower();
         }
     }

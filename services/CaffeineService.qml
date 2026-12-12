@@ -93,11 +93,9 @@ Singleton {
         onTriggered: {
             let s = root.getSecondsLeft();
             if (s == 0) {
-                console.log("caffeine expiring");
                 root.enabled = false;
                 return;
             }
-            console.log("caffeine:" + s + "seconds left");
             caffeineTimer.almostThere = root.getSecondsLeft() < 60;
         }
         onRunningChanged: {

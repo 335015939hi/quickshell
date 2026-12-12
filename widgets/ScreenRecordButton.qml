@@ -20,7 +20,7 @@ Column {
     ToggleSwitch {
         anchors.horizontalCenter: parent.horizontalCenter
         checked: ScreenRecordService.active
-        onCheck: function () {
+        onCheck: {
             if (ScreenRecordService.active) {
                 ScreenRecordService.stop();
             } else {

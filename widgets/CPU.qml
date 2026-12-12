@@ -90,7 +90,7 @@ ColumnLayout {
                 ProgressBar {
                     Layout.fillHeight: true
                     Layout.fillWidth: true
-                    readonly property int _progress: 0 * root._update + CPUService.usage[0]
+                    readonly property int _progress: 0 * root._update + (CPUService.usage ? CPUService.usage[0] : 0)
                     progress: _progress
                     text: (_progress / 100) + "%"
                     start: 0

@@ -7,7 +7,6 @@ MouseArea {
     id: root
     property bool disabled: false
     property bool checked: false
-    property var onCheck: function () {}
     property color checkedColor: Matugen.primary
     property color uncheckedColor: Matugen.surface_bright
     property color checkedDisabledColor: Matugen.primary_a
@@ -16,6 +15,8 @@ MouseArea {
     property color borderColor: toggleColor
     property color toggleDisabledColor: Matugen.on_surface_a
     property bool showBorder: false
+
+    signal check
 
     property int borderWidth: 2
 
@@ -73,7 +74,7 @@ MouseArea {
 
     function toggle() {
         if (!disabled) {
-            root.onCheck();
+            root.check();
         }
     }
 

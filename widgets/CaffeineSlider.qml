@@ -24,7 +24,7 @@ ColumnLayout {
         }
         ToggleSwitch {
             checked: CaffeineService.enabled
-            onCheck: function () {
+            onCheck: {
                 CaffeineService.enabled = !CaffeineService.enabled;
             }
         }

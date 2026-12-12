@@ -352,10 +352,6 @@ Singleton {
         gpuRecorder.stopRequested = false;
         gpuRecorder.command = args;
         gpuRecorder.running = true;
-
-        console.log("Starting GPU Screen Recorder:");
-        console.log(args.join(" "));
-        console.log("Output:", root.currentOutputFile);
     }
 
     function stop() {

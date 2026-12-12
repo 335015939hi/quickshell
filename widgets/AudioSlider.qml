@@ -28,7 +28,7 @@ RowLayout {
     }
     ToggleSwitch {
         checked: !AudioService.muted
-        onCheck: function () {
+        onCheck: {
             AudioService.muted = !AudioService.muted;
         }
     }

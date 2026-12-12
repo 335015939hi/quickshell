@@ -15,7 +15,6 @@ ColumnLayout {
         page.pageStack = root;
         pageViewList.push(page);
         pageViewDepth++;
-        console.log(pageViewList.length);
     }
     function popPageView() {
         if (root.currentPageView)

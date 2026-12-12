@@ -16,7 +16,6 @@ Item {
         lastText = text;
     }
     onTextChanged: {
-        console.log("last=" + lastText + " next=" + text);
         if (firstEnabled) {
             second.text = text;
             first.text = lastText;

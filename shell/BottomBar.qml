@@ -52,7 +52,7 @@ Slide {
                             text: window ? window.title : ""
                             property var window: null
                             color: Matugen.on_surface
-                            sizeChangeAnimation:false
+                            sizeChangeAnimation: false
                         }
                     }
                     ScrollView {
@@ -205,7 +205,6 @@ Slide {
                 window = 'address:0x${windowAddress}',
                 follow = false
             })`);
-        console.log(windowAddress + " " + workspace);
     }
     function windowAppId(window) {
         let appId = window.wayland ? window.wayland.appId : "";

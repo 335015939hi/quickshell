@@ -108,7 +108,6 @@ Singleton {
         title: "Select a Directory"
 
         onAccepted: {
-            console.log("Selected folder URL:", selectedFolder);
             root.wallpaperDirPath = decodeURIComponent(new URL(selectedFolder).pathname);
         }
     }

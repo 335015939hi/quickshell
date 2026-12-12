@@ -28,7 +28,7 @@ Rows.Row {
     }
     ToggleSwitch {
         id: _switch
-        onCheck: function () {
+        onCheck: {
             root.toggle();
         }
         showBorder: !root.disabled && root.containsMouse

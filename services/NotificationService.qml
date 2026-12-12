@@ -257,8 +257,6 @@ Singleton {
             notification.closed.connect(reason => {
                 root.finishNotification(notification, reason);
             });
-
-            console.log(notification.appName, notification.summary, notification.body);
         }
     }
 }
