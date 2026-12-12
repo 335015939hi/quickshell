@@ -13,7 +13,7 @@ WlSessionLockSurface {
     property bool initialized: false
 
     function initialize() {
-        if (initialized || page.height <= 0)
+        if (initialized)
             return;
 
         initialized = true;
@@ -29,35 +29,33 @@ WlSessionLockSurface {
 
     Lock.PageContents {
         id: page
-        width: root.screen ? root.screen.width : 0
-        height: root.screen ? root.screen.height : 0
-        x: 0
-        y: -height
+        opacity: 0
+        anchors.fill: parent
     }
 
     NumberAnimation {
         id: slide
 
         target: page
-        property: "y"
-        duration: Globals.animationTime * 2
+        property: "opacity"
+        duration: Globals.animationTime * 4
         easing.type: Easing.InOutCubic
 
         onFinished: {
-            if (page.y < 0)
+            if (page.opacity == 0)
                 root.sessionLock.locked = false;
         }
     }
 
     function lock() {
         slide.stop();
-        slide.to = 0;
+        slide.to = 1;
         slide.start();
     }
 
     function unlock() {
         slide.stop();
-        slide.to = -page.height;
+        slide.to = 0;
         slide.start();
     }
 
