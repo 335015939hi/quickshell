@@ -7,6 +7,9 @@ Item {
     property alias color: first.color
     property bool sizeChangeAnimation: true
 
+    property alias horizontalAlignment: first.horizontalAlignment
+    property alias verticalAlignment: first.verticalAlignment
+
     property bool firstEnabled: true
     property string lastText
     Component.onCompleted: {
@@ -64,6 +67,8 @@ Item {
             color: first.color
             font: first.font
             opacity: root.firstEnabled ? 0 : 1
+            horizontalAlignment: first.horizontalAlignment
+            verticalAlignment: first.verticalAlignment
             Behavior on opacity {
                 NumberAnimation {
                     duration: Globals.animationTime
