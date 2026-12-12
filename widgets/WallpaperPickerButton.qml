@@ -19,8 +19,6 @@ IconButton {
 
     WallpaperPickerPage {
         id: wallpaperPickerPage
-
-        navigationStack: root.pageStack
         cardsPerRow: root.cardsPerRow
         cardHeight: root.cardHeight
     }

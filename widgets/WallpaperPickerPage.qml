@@ -10,7 +10,7 @@ import qs.services
 PageView {
     id: root
 
-    required property PageStack navigationStack
+    property PageStack pageStack
 
     property int cardsPerRow: 3
     property int cardHeight: 132
@@ -164,7 +164,7 @@ PageView {
                                 required property string modelData
                                 required property int index
                                 height: root.cardHeight
-                                width: root.navigationStack.width / root.columnCount - gridLayout.columnSpacing * (root.columnCount - 1) / 2
+                                width: root.pageStack.width / root.columnCount - gridLayout.columnSpacing * (root.columnCount - 1) / 2
 
                                 readonly property int radius: Math.min(width, height) / 4
 
@@ -235,7 +235,7 @@ PageView {
 
                     if (event.key === Qt.Key_Escape) {
                         event.accepted = true;
-                        root.navigationStack.pop();
+                        root.pageStack.pop();
                         return;
                     }
 
@@ -251,15 +251,19 @@ PageView {
                     const rowsPerPage = Math.max(1, Math.floor(flick.height / stride));
 
                     switch (event.key) {
+                    case Qt.Key_H:
                     case Qt.Key_Left:
                         next--;
                         break;
+                    case Qt.Key_L:
                     case Qt.Key_Right:
                         next++;
                         break;
+                    case Qt.Key_K:
                     case Qt.Key_Up:
                         next -= root.columnCount;
                         break;
+                    case Qt.Key_J:
                     case Qt.Key_Down:
                         next += root.columnCount;
                         break;
