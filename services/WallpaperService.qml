@@ -14,12 +14,7 @@ Singleton {
     property string currentWallpaper: ""
     property string previousWallpaper: ""
 
-    // Shared transition configuration
-    // 0 = fade
-    // 1 = horizontal slide
-    // 2 = vertical slide
-    // 3 = zoom
-    // 4 = wipe
+    readonly property int transitionCount: 9 //transitions defined in Wallpaper.qml
     property int transitionType: 0
     property int transitionId: 0
     property int transitionDuration: Globals.animationTime * 4
@@ -54,9 +49,9 @@ Singleton {
     }
 
     function chooseTransition() {
-        let next = Math.floor(Math.random() * 5);
+        let next = Math.floor(Math.random() * root.transitionCount);
         while (next == root.transitionType) {
-            next = Math.floor(Math.random() * 5);
+            next = Math.floor(Math.random() * root.transitionCount);
         }
         root.transitionType = next;
     }

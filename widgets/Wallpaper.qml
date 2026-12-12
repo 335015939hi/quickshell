@@ -84,6 +84,7 @@ Item {
             return;
         waitingForImage = false;
 
+        //switch (-1) {
         switch (activeTransition) {
         case 0:
             // Crossfade
@@ -111,9 +112,18 @@ Item {
             revealProgress = 0;
             wipeAnimation.start();
             break;
+        case 5:
+            slideTogetherRight.start();
+            break;
+        case 6:
+            slideTogetherLeft.start();
+            break;
+        case 7:
+            slideTogetherUp.start();
+            break;
         default:
-            incomingImage.opacity = 0;
-            fadeAnimation.start();
+        case 8:
+            slideTogetherDown.start();
             break;
         }
     }
@@ -218,25 +228,13 @@ Item {
     // ----------------------------------------
 
     // 0: Fade
-    ParallelAnimation {
+    NumberAnimation {
         id: fadeAnimation
-
-        NumberAnimation {
-            target: outgoingImage
-            property: "opacity"
-            to: 0
-            duration: root.transitionDuration
-            easing.type: Easing.InOutCubic
-        }
-
-        NumberAnimation {
-            target: incomingImage
-            property: "opacity"
-            to: 1
-            duration: root.transitionDuration
-            easing.type: Easing.InOutCubic
-        }
-
+        target: incomingImage
+        property: "opacity"
+        to: 1
+        duration: root.transitionDuration
+        easing.type: Easing.InOutCubic
         onFinished: root.finishTransition()
     }
 
@@ -338,5 +336,85 @@ Item {
         easing.type: Easing.InOutCubic
 
         onFinished: root.finishTransition()
+    }
+
+    //5. slide together to the right
+    ParallelAnimation {
+        id: slideTogetherRight
+        NumberAnimation {
+            target: incomingImage
+            property: "x"
+            from: -root.width
+            to: 0
+            duration: root.transitionDuration
+            easing.type: Easing.InOutCubic
+        }
+        NumberAnimation {
+            target: outgoingImage
+            property: "x"
+            to: root.width
+            duration: root.transitionDuration
+            easing.type: Easing.InOutCubic
+        }
+    }
+    //6. slide together to the left
+    ParallelAnimation {
+        id: slideTogetherLeft
+        NumberAnimation {
+            target: incomingImage
+            property: "x"
+            from: root.width
+            to: 0
+            duration: root.transitionDuration
+            easing.type: Easing.InOutCubic
+        }
+        NumberAnimation {
+            target: outgoingImage
+            property: "x"
+            from: 0
+            to: -root.width
+            duration: root.transitionDuration
+            easing.type: Easing.InOutCubic
+        }
+    }
+    //7. slide together up
+    ParallelAnimation {
+        id: slideTogetherUp
+        NumberAnimation {
+            target: incomingImage
+            property: "y"
+            from: root.height
+            to: 0
+            duration: root.transitionDuration
+            easing.type: Easing.InOutCubic
+        }
+        NumberAnimation {
+            target: outgoingImage
+            property: "y"
+            from: 0
+            to: -root.height
+            duration: root.transitionDuration
+            easing.type: Easing.InOutCubic
+        }
+    }
+    //8. slide together down
+    ParallelAnimation {
+        id: slideTogetherDown
+        NumberAnimation {
+            target: incomingImage
+            property: "y"
+            from: -root.height
+            to: 0
+            duration: root.transitionDuration
+            easing.type: Easing.InOutCubic
+        }
+        NumberAnimation {
+            target: outgoingImage
+            property: "y"
+            from: 0
+            to: root.height
+            duration: root.transitionDuration
+            easing.type: Easing.InOutCubic
+        }
     }
 }
