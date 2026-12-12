@@ -1,3 +1,4 @@
+//LockSurface.qml
 import Quickshell.Wayland
 import QtQuick
 import qs
@@ -31,6 +32,7 @@ WlSessionLockSurface {
         id: page
         opacity: 0
         anchors.fill: parent
+        onAuthenticated: root.unlock()
     }
 
     NumberAnimation {

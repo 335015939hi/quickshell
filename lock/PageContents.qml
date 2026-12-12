@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import qs
 import qs.services
+import Quickshell.Services.Pam
 
 Item {
     id: root
@@ -157,6 +158,76 @@ Item {
             iconSize: 40
             command: "systemctl suspend"
             tooltip: "Sleep"
+        }
+    }
+
+    PamContext {
+        id: pam
+
+        config: "common-auth"
+        onPamMessage: {
+            if (responseRequired)
+                respond(root.password);
+        }
+        onCompleted: result => {
+            root.password = "";
+            if (result === PamResult.Success) {
+                root.authFailed = false;
+                root.authenticated();
+            } else {
+                root.authFailed = true;
+            }
+        }
+    }
+    signal authenticated
+    property string password: ""
+    property bool authFailed: false
+
+    function submitPassword() {
+        if (password.length === 0 || pam.active)
+            return;
+
+        authFailed = false;
+
+        if (!pam.start()) {
+            password = "";
+            authFailed = true;
+        }
+    }
+
+    Item {
+        id: keyboardSink
+
+        anchors.fill: parent
+        focus: true
+
+        Component.onCompleted: forceActiveFocus()
+
+        Keys.onPressed: event => {
+            if (pam.active) {
+                event.accepted = true;
+                return;
+            }
+
+            // Ignore modified shortcuts.
+            if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) {
+                event.accepted = true;
+                return;
+            }
+
+            if (event.key === Qt.Key_Backspace) {
+                root.password = Array.from(root.password).slice(0, -1).join("");
+            } else if (event.key === Qt.Key_Escape) {
+                root.password = "";
+                root.authFailed = false;
+            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                root.submitPassword();
+            } else if (event.text.length > 0) {
+                root.password += event.text;
+                root.authFailed = false;
+            }
+
+            event.accepted = true;
         }
     }
 }
