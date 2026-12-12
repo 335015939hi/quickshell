@@ -37,40 +37,19 @@ Slide {
         sourceComponent: Component {
             RowLayout {
                 anchors.fill: parent
-                ColumnLayout {
+                PageStack {
+                    id: stack
+                    Layout.fillHeight: true
                     Layout.fillWidth: true
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Item {
-                            Layout.fillWidth: true
-                        }
-                        IconButton {
-                            icon: "go-previous"
-                            onClicked: {
-                                if (stack.depth <= 1) {
-                                    root.expanded = false;
-                                } else {
-                                    stack.pop();
-                                }
-                            }
+                    initialPageView: defaultPage
+                    ApplauncherPage {
+                        id: defaultPage
+                        onLaunchApp: {
+                            root.expanded = false;
                         }
                     }
-                    StackView {
-                        id: stack
-                        Layout.fillHeight: true
-                        Layout.fillWidth: true
-                        initialItem: defaultPage
-                        Component {
-                            id: defaultPage
-                            ApplauncherPage {
-                                Layout.fillHeight: true
-                                Layout.fillWidth: true
-                                onLaunchApp: {
-                                    root.expanded = false;
-                                }
-                            }
-                        }
-                    }
+
+                    onExit: root.expanded = false
                 }
             }
         }

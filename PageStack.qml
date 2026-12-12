@@ -84,6 +84,22 @@ ColumnLayout {
         return stack.replaceCurrentItem.apply(stack, arguments);
     }
 
+    Shortcut {
+        sequence: "Esc"
+        context: Qt.WindowShortcut
+        autoRepeat: false
+
+        onActivated: {
+            if (root.busy)
+                return;
+
+            if (root.pageViewDepth > 1)
+                root.popPageView();
+            else
+                root.exit();
+        }
+    }
+
     Item {
         Layout.fillWidth: true
         height: settingsButton.height

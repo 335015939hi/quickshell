@@ -164,7 +164,7 @@ PageView {
                                 required property string modelData
                                 required property int index
                                 height: root.cardHeight
-                                width: root.pageStack.width / root.columnCount - gridLayout.columnSpacing * (root.columnCount - 1) / 2
+                                width: (root.pageStack ? root.pageStack.width : 0) / root.columnCount - gridLayout.columnSpacing * (root.columnCount - 1) / 2
 
                                 readonly property int radius: Math.min(width, height) / 4
 
@@ -233,12 +233,6 @@ PageView {
 
                 Keys.onPressed: event => {
                     const count = root.wallpapers.length;
-
-                    if (event.key === Qt.Key_Escape) {
-                        event.accepted = true;
-                        root.pageStack.pop();
-                        return;
-                    }
 
                     if (!count)
                         return;

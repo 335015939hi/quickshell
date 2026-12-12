@@ -44,6 +44,7 @@ Slide {
                 onBusyChanged: {
                     root.suspendAutoHide = stack.busy;
                 }
+                onExit: root.expanded = false
                 initialPageView: defaultPageView
                 PageView {
                     id: defaultPageView
