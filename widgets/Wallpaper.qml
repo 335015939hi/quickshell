@@ -1,0 +1,342 @@
+import QtQuick
+import qs.services
+
+Item {
+    id: root
+
+    clip: true
+
+    // Public configuration
+    property int fillMode: Image.PreserveAspectCrop
+    property bool smooth: true
+    property bool transitionsEnabled: true
+
+    property int transitionDuration: WallpaperService.transitionDuration
+
+    // Internal state
+    property string outgoingSource: ""
+    property string incomingSource: WallpaperService.currentWallpaper
+
+    property int activeTransition: 0
+    property bool waitingForImage: false
+
+    // Used by the wipe transition.
+    // 0 = completely hidden
+    // 1 = completely revealed
+    property real revealProgress: 1.0
+
+    // Stop any previous transition.
+    function stopAnimations() {
+        fadeAnimation.stop();
+        horizontalAnimation.stop();
+        verticalAnimation.stop();
+        zoomAnimation.stop();
+        wipeAnimation.stop();
+    }
+
+    // Reset both image layers.
+    function resetLayers() {
+        outgoingImage.x = 0;
+        outgoingImage.y = 0;
+        outgoingImage.scale = 1;
+        outgoingImage.opacity = 1;
+
+        incomingImage.x = 0;
+        incomingImage.y = 0;
+        incomingImage.scale = 1;
+        incomingImage.opacity = 1;
+
+        revealProgress = 1.0;
+    }
+
+    // Called whenever the service changes its wallpaper.
+    function changeWallpaper() {
+        stopAnimations();
+
+        waitingForImage = false;
+
+        activeTransition = WallpaperService.transitionType;
+
+        outgoingSource = WallpaperService.previousWallpaper;
+        incomingSource = WallpaperService.currentWallpaper;
+
+        resetLayers();
+
+        // Instant update when animations are disabled.
+        if (!transitionsEnabled || incomingSource === "") {
+            finishTransition();
+            return;
+        }
+
+        waitingForImage = true;
+
+        // The image may already be in Qt's image cache.
+        if (incomingImage.status === Image.Ready) {
+            startTransition();
+        } else if (incomingImage.status === Image.Error) {
+            finishTransition();
+        }
+    }
+
+    // Start the selected transition after the image is ready.
+    function startTransition() {
+        if (!waitingForImage)
+            return;
+        waitingForImage = false;
+
+        switch (activeTransition) {
+        case 0:
+            // Crossfade
+            incomingImage.opacity = 0;
+            fadeAnimation.start();
+            break;
+        case 1:
+            // Slide horizontally
+            incomingImage.x = root.width;
+            horizontalAnimation.start();
+            break;
+        case 2:
+            // Slide vertically
+            incomingImage.y = root.height;
+            verticalAnimation.start();
+            break;
+        case 3:
+            // Zoom
+            incomingImage.opacity = 0;
+            incomingImage.scale = 1.18;
+            zoomAnimation.start();
+            break;
+        case 4:
+            // Wipe from left to right
+            revealProgress = 0;
+            wipeAnimation.start();
+            break;
+        default:
+            incomingImage.opacity = 0;
+            fadeAnimation.start();
+            break;
+        }
+    }
+
+    // Remove the outgoing image after the animation.
+    function finishTransition() {
+        waitingForImage = false;
+
+        outgoingSource = "";
+
+        outgoingImage.x = 0;
+        outgoingImage.y = 0;
+        outgoingImage.scale = 1;
+        outgoingImage.opacity = 0;
+
+        incomingImage.x = 0;
+        incomingImage.y = 0;
+        incomingImage.scale = 1;
+        incomingImage.opacity = 1;
+
+        revealProgress = 1.0;
+    }
+
+    // Listen for changes from the singleton.
+    Connections {
+        target: WallpaperService
+
+        function onTransitionIdChanged() {
+            root.changeWallpaper();
+        }
+    }
+
+    // Previous wallpaper.
+    Image {
+        id: outgoingImage
+
+        x: 0
+        y: 0
+        width: root.width
+        height: root.height
+
+        source: root.outgoingSource
+
+        fillMode: root.fillMode
+        asynchronous: true
+        cache: true
+        smooth: root.smooth
+
+        sourceSize: WallpaperService.maxWallpaperSourceSize
+
+        visible: root.outgoingSource !== ""
+
+        z: 0
+    }
+
+    // New wallpaper, with a clipping viewport for wipe transitions.
+    Item {
+        id: incomingViewport
+
+        x: 0
+        y: 0
+
+        width: root.width * root.revealProgress
+        height: root.height
+
+        clip: true
+
+        z: 1
+
+        Image {
+            id: incomingImage
+
+            x: 0
+            y: 0
+
+            width: root.width
+            height: root.height
+
+            source: root.incomingSource
+
+            fillMode: root.fillMode
+            asynchronous: true
+            cache: true
+            smooth: root.smooth
+
+            sourceSize: WallpaperService.maxWallpaperSourceSize
+
+            onStatusChanged: {
+                if (!root.waitingForImage)
+                    return;
+                if (status === Image.Ready) {
+                    root.startTransition();
+                } else if (status === Image.Error) {
+                    root.finishTransition();
+                }
+            }
+        }
+    }
+
+    // ----------------------------------------
+    // Animations
+    // ----------------------------------------
+
+    // 0: Fade
+    ParallelAnimation {
+        id: fadeAnimation
+
+        NumberAnimation {
+            target: outgoingImage
+            property: "opacity"
+            to: 0
+            duration: root.transitionDuration
+            easing.type: Easing.InOutCubic
+        }
+
+        NumberAnimation {
+            target: incomingImage
+            property: "opacity"
+            to: 1
+            duration: root.transitionDuration
+            easing.type: Easing.InOutCubic
+        }
+
+        onFinished: root.finishTransition()
+    }
+
+    // 1: Horizontal slide
+    ParallelAnimation {
+        id: horizontalAnimation
+
+        NumberAnimation {
+            target: outgoingImage
+            property: "x"
+            to: -root.width * 0.12
+            duration: root.transitionDuration
+            easing.type: Easing.OutCubic
+        }
+
+        NumberAnimation {
+            target: incomingImage
+            property: "x"
+            to: 0
+            duration: root.transitionDuration
+            easing.type: Easing.OutCubic
+        }
+
+        onFinished: root.finishTransition()
+    }
+
+    // 2: Vertical slide
+    ParallelAnimation {
+        id: verticalAnimation
+
+        NumberAnimation {
+            target: outgoingImage
+            property: "y"
+            to: -root.height * 0.12
+            duration: root.transitionDuration
+            easing.type: Easing.OutCubic
+        }
+
+        NumberAnimation {
+            target: incomingImage
+            property: "y"
+            to: 0
+            duration: root.transitionDuration
+            easing.type: Easing.OutCubic
+        }
+
+        onFinished: root.finishTransition()
+    }
+
+    // 3: Zoom
+    ParallelAnimation {
+        id: zoomAnimation
+
+        NumberAnimation {
+            target: outgoingImage
+            property: "opacity"
+            to: 0
+            duration: root.transitionDuration
+            easing.type: Easing.InOutCubic
+        }
+
+        NumberAnimation {
+            target: outgoingImage
+            property: "scale"
+            to: 1.12
+            duration: root.transitionDuration
+            easing.type: Easing.InOutCubic
+        }
+
+        NumberAnimation {
+            target: incomingImage
+            property: "opacity"
+            to: 1
+            duration: root.transitionDuration
+            easing.type: Easing.InOutCubic
+        }
+
+        NumberAnimation {
+            target: incomingImage
+            property: "scale"
+            to: 1
+            duration: root.transitionDuration
+            easing.type: Easing.OutCubic
+        }
+
+        onFinished: root.finishTransition()
+    }
+
+    // 4: Wipe
+    NumberAnimation {
+        id: wipeAnimation
+
+        target: root
+        property: "revealProgress"
+
+        to: 1
+
+        duration: root.transitionDuration
+        easing.type: Easing.InOutCubic
+
+        onFinished: root.finishTransition()
+    }
+}

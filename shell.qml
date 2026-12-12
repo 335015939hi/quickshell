@@ -43,7 +43,7 @@ ShellRoot {
     LeftBar {
         id: leftBar
     }
-    Wallpaper {}
+    WallpaperMonitors {}
     Overlay {}
     Lock.LockScreen {}
 

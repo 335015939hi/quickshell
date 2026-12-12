@@ -10,7 +10,7 @@ import qs.services
 PageView {
     id: root
 
-    property PageStack pageStack
+    property PageStack pageStack: null
 
     property int cardsPerRow: 3
     property int cardHeight: 132
@@ -45,7 +45,7 @@ PageView {
         if (index < 0 || index >= wallpapers.length)
             return;
         const path = wallpapers[index];
-        Quickshell.execDetached(["qs", "ipc", "call", "wallpaper", "setAll", path]);
+        WallpaperService.setWallpaper(path);
     }
 
     function focusGrid() {
@@ -176,6 +176,7 @@ PageView {
                                     asynchronous: true
                                     cache: true
                                     smooth: true
+                                    //sourceSize: WallpaperService.maxWallpaperSourceSize //uncomment this for a little bit faster loading but much more RAM use
                                     sourceSize: Qt.size(Math.max(1, Math.ceil(width)), Math.max(1, root.cardHeight))
                                     visible: false
                                 }

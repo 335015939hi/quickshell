@@ -3,23 +3,15 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import qs
+import qs.widgets
 import qs.services
 import Quickshell.Services.Pam
 
 Item {
     id: root
 
-    // Wallpaper
-    Image {
-        id: wallpaper
-
+    Wallpaper {
         anchors.fill: parent
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        cache: true
-        smooth: true
-        sourceSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio), Math.ceil(height * Screen.devicePixelRatio))
-        source: WallpaperService.currentWallpaper
     }
 
     ColumnLayout {
@@ -74,14 +66,42 @@ Item {
             Layout.fillHeight: true
         }
 
-        IconButton {
-            visible: !CaffeineService.enabled
-            Layout.alignment: Qt.AlignRight
-            icon: "system-suspend-symbolic"
-            text: "Sleep"
-            iconSize: 40
-            command: "systemctl suspend"
-            tooltip: "Sleep"
+        RowLayout {
+            IconButton {
+                visible: !CaffeineService.enabled
+                icon: "system-suspend-symbolic"
+                text: "Sleep"
+                iconSize: 40
+                command: "systemctl suspend"
+                tooltip: "Sleep"
+            }
+            Item {
+                Layout.fillWidth: true
+            }
+            IconButton {
+                icon: "viewimage-symbolic"
+                onClicked: {
+                    pageStack.pushPageView(wallpaperPickerPage);
+                }
+                WallpaperPickerPage {
+                    id: wallpaperPickerPage
+                    cardsPerRow: 3
+                    cardHeight: 132
+                    configPage: null//disable config for better security
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: Screen.width / 4
+        x: Screen.width - (pageStack.pageViewDepth > 0 ? width : 0)
+        color: Matugen.surface_a
+        PageStack {
+            id: pageStack
+            anchors.fill: parent
         }
     }
 
