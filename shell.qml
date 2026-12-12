@@ -6,6 +6,7 @@ import QtQuick
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import qs.widgets
+import qs.shell
 import "lock" as Lock
 
 ShellRoot {
