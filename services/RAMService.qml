@@ -36,6 +36,11 @@ Singleton {
         id: statFile
         path: pollTimer.running ? "/proc/meminfo" : ""
         onLoaded: {
+            // A reload may finish after polling was disabled and usage was
+            // released. Ignore that stale completion instead of dereferencing null.
+            if (!pollTimer.running || !root.usage)
+                return;
+
             let text = statFile.text();
             const total = text.match(/^MemTotal:\s+(\d+)/m);
             const available = text.match(/^MemAvailable:\s+(\d+)/m);
