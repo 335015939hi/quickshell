@@ -27,10 +27,12 @@ HoverArea {
         ProgressBar {
             Layout.fillHeight: true
             Layout.fillWidth: true
-            progress: 0 * _update + RAMService.usage[0]
+            progress: RAMService.usage ? (0 * _update + RAMService.usage[0]) : 0
             start: 0
-            end: RAMService.max
-            text: 0 * _update + Math.round(100 * RAMService.usage[0] / 1024 / 1024) / 100 + "/" + Math.round(100 * RAMService.max / 1024 / 1024) / 100 + "GiB"
+            end: RAMService.max > 0 ? RAMService.max : 1
+            text: RAMService.usage && RAMService.max > 0
+                  ? (0 * _update + Math.round(100 * RAMService.usage[0] / 1024 / 1024) / 100) + "/" + Math.round(100 * RAMService.max / 1024 / 1024) / 100 + "GiB"
+                  : "—"
             borderShowing: root.containsMouse
         }
     }
