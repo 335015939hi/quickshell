@@ -233,7 +233,7 @@ Singleton {
             // Turn off displays.
             root.appendTimeout(args, root.currentIdleDisplayoffS, root.shellCommand(root.monitorOffCmd), root.shellCommand(root.monitorOnCmd));
             // Suspend the computer.
-            root.appendTimeout(args, root.currentIdleSleepS, "systemctl suspend");
+            root.appendTimeout(args, root.currentIdleSleepS, root.shellCommand(MiscConfig.sleepCmd));
         }
         // Lock requests from logind.
         args.push("lock", root.shellCommand(MiscConfig.lockCmd));
@@ -290,6 +290,10 @@ Singleton {
         target: MiscConfig
 
         function onLockCmdChanged() {
+            root.swayidleRefresh();
+        }
+
+        function onSleepCmdChanged() {
             root.swayidleRefresh();
         }
     }
