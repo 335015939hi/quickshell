@@ -80,7 +80,7 @@ Singleton {
     // External refresh requests may arrive while the staged nmcli/busctl
     // sequence is running. Remember them and run one more refresh when the
     // current sequence finishes instead of silently dropping the update.
-    function refresh(internalStep: bool = false) {
+    function refresh(internalStep) {
         if (!internalStep && root.refreshStage !== 0) {
             root.refreshPending = true;
             return;
