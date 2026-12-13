@@ -39,7 +39,6 @@ Row {
     signal accepted
     signal keyPressed(var event)
 
-    //width: parent ? parent.width : ((labelText.visible ? labelText.implicitWidth + spacing : 0) + 240)
     spacing: Globals.spacing
 
     Text {
@@ -82,7 +81,7 @@ Row {
                 property: "color"
                 from: root.focusedBorderColor
                 to: root.borderColor
-                duration: Globals.animationTimea
+                duration: Globals.animationTime
                 easing.type: Easing.InOutCubic
             }
             ColorAnimation {
@@ -126,6 +125,8 @@ Row {
 
         TextInput {
             id: editor
+
+            focusPolicy: Qt.StrongFocus
 
             anchors.fill: parent
             anchors.leftMargin: root.horizontalPadding + (root.icon.length > 0 ? root.iconSize + 10 : 0)
