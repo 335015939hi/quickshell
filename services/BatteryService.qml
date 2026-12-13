@@ -16,11 +16,9 @@ Singleton {
     readonly property bool charging: present && (dev.state === UPowerDeviceState.Charging || dev.state === UPowerDeviceState.FullyCharged)
 
     readonly property string icon: {
-        var percent = Math.floor(root.dev.percentage * 10) * 10;
-        var icon = "battery-0" + percent;
-        icon += root.charging ? "-charging" : "";
-        icon += "-symbolic.svg";
-        return icon;
+        const percent = Math.max(0, Math.min(100, Math.floor(root.dev.percentage * 10) * 10));
+        const icon = "battery-" + String(percent).padStart(3, "0");
+        return icon + (root.charging ? "-charging" : "") + "-symbolic.svg";
     }
     readonly property string _batteryText: Math.floor(percentage * 100)
     readonly property string batteryText: _batteryText + "%"
