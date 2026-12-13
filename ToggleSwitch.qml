@@ -3,8 +3,9 @@ import QtQuick
 import QtQuick.Effects
 import qs
 
-MouseArea {
+HoverArea {
     id: root
+
     property bool disabled: false
     property bool checked: false
     property color checkedColor: Matugen.primary
@@ -16,13 +17,14 @@ MouseArea {
     property color toggleDisabledColor: Matugen.on_surface_a
     property bool showBorder: false
 
+    focusPolicy: disabled ? Qt.NoFocus : Qt.StrongFocus
+
     signal check
 
     property int borderWidth: 2
 
     implicitHeight: 24
     implicitWidth: implicitHeight * 1.8
-    hoverEnabled: true
 
     Rectangle {
         anchors.centerIn: parent
@@ -47,7 +49,7 @@ MouseArea {
             color: "transparent"
             anchors.fill: parent
             border.width: root.borderWidth
-            border.color: ((!root.disabled && root.containsMouse) || root.showBorder) ? root.borderColor : "transparent"
+            border.color: ((!root.disabled && (root.containsMouse || root.activeFocus)) || root.showBorder) ? root.borderColor : "transparent"
             radius: width / 2
             Behavior on border.color {
                 ColorAnimation {
