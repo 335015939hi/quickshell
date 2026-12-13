@@ -29,7 +29,7 @@ RowLayout {
     ToggleSwitch {
         checked: !AudioService.muted
         onCheck: {
-            AudioService.muted = !AudioService.muted;
+            AudioService.setMuted(!AudioService.muted);
         }
     }
     Item {
@@ -42,8 +42,8 @@ RowLayout {
         start: 0
         end: 100
         changeValue: function (v) {
-            AudioService.volume = v / 100;
-            AudioService.muted = v == 0;
+            AudioService.setVolume(v / 100);
+            AudioService.setMuted(v === 0);
         }
     }
     Component.onCompleted: {
