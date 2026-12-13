@@ -12,8 +12,8 @@ Singleton {
     // CPU polling
     property int polling: 0
 
-    property var usage: new Uint16Array(MiscConfig.sysmonRememberUnits) // per-10000 usage
-    property var usagePerCore: []
+    property var usage: null // per-10000 usage
+    property var usagePerCore: null
     property int coreCount: 0
 
     signal enabled
@@ -21,15 +21,13 @@ Singleton {
     signal update
 
     function clearState() {
+        if (!pollTimer.running)
+            return;
         root.coreCount = 0;
         root.usagePerCore = [];
         root.usage = new Uint16Array(MiscConfig.sysmonRememberUnits);
     }
 
-    function pushUsage(usagePer10000: int) {
-        root.usage.copyWithin(1, 0);
-        root.usage[0] = usagePer10000;
-    }
     function pushUsagePerCore(usagePer10000: int, coreIndex: int) {
         while (root.usagePerCore.length < coreIndex + 1) {
             root.usagePerCore.push(new Uint16Array(MiscConfig.sysmonRememberUnits));
@@ -80,7 +78,8 @@ Singleton {
             }
 
             if (isAggregate) {
-                root.pushUsage(usage);
+                root.usage.copyWithin(1, 0);
+                root.usage[0] = usage;
                 statFile.previousIdle = idle;
                 statFile.previousTotal = total;
             } else {

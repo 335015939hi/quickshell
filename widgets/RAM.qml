@@ -1,7 +1,8 @@
-import qs
 import Quickshell
 import QtQuick
 import QtQuick.Layouts
+import qs
+import qs.services
 
 HoverArea {
     id: root
@@ -26,17 +27,27 @@ HoverArea {
         ProgressBar {
             Layout.fillHeight: true
             Layout.fillWidth: true
-            progress: Globals.memoryUsageGiB
+            progress: 0 * _update + RAMService.usage[0]
             start: 0
-            end: Globals.memoryMaxGiB
-            text: Math.round(100 * Globals.memoryUsageGiB) / 100 + "/" + Math.round(100 * Globals.memoryMaxGiB) / 100 + "GiB"
+            end: RAMService.max
+            text: 0 * _update + Math.round(100 * RAMService.usage[0] / 1024 / 1024) / 100 + "/" + Math.round(100 * RAMService.max / 1024 / 1024) / 100 + "GiB"
             borderShowing: root.containsMouse
         }
     }
+
+    property int _update: 0
+
+    Connections {
+        target: RAMService
+        function onUpdate() {
+            _update++;
+        }
+    }
+
     Component.onCompleted: {
-        Globals.memoryPolling++;
+        RAMService.polling++;
     }
     Component.onDestruction: {
-        Globals.memoryPolling--;
+        RAMService.polling--;
     }
 }

@@ -73,44 +73,6 @@ Singleton {
     //screen is locked. needed for idle service
     property bool screenLocked: false
 
-    //RAM polling
-    property int memoryPolling: 0
-    property double memoryUsageGiB: memoryMaxGiB - memoryAvailGiB
-    property double memoryAvailGiB: memoryPoll.availKiB / 1024 / 1024
-    property double memoryMaxGiB: memoryPoll.totalKiB / 1024 / 1024
-    Process {
-        id: memoryPoll
-
-        command: ["cat", "/proc/meminfo"]
-        running: true
-        property int totalKiB: 0
-        property int availKiB: 0
-
-        stdout: StdioCollector {
-            id: output
-
-            onStreamFinished: {
-                const total = output.text.match(/^MemTotal:\s+(\d+)/m);
-                const available = output.text.match(/^MemAvailable:\s+(\d+)/m);
-
-                if (!total || !available)
-                    return;
-                memoryPoll.totalKiB = Number(total[1]);
-                memoryPoll.availKiB = Number(available[1]);
-            }
-        }
-    }
-
-    Timer {
-        interval: MiscConfig.pollIntervalMs
-        repeat: true
-        running: root.memoryPolling > 0
-
-        onTriggered: {
-            if (!memoryPoll.running)
-                memoryPoll.running = true;
-        }
-    }
     Component.onCompleted: {
         let x;
         x = Config.read("animation-time");
