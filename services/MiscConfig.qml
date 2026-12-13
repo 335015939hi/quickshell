@@ -44,8 +44,11 @@ Singleton {
         x = Config.read("system-stats-background-poll");
         systemBackgroundPoll = x === undefined ? systemBackgroundPoll : x;
         x = Config.read("system-stats-background-poll-interval");
-        pollIntervalMs = x === undefined ? pollIntervalMs : x;
+        if (Number.isSafeInteger(x) && x >= 1 && x <= 60000)
+            pollIntervalMs = x;
+
         x = Config.read("system-stats-background-poll-remember-count");
-        sysmonRememberUnits = x === undefined ? sysmonRememberUnits : x;
+        if (Number.isSafeInteger(x) && x >= 1 && x <= 100000)
+            sysmonRememberUnits = x;
     }
 }
