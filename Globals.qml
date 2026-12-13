@@ -76,8 +76,11 @@ Singleton {
     Component.onCompleted: {
         let x;
         x = Config.read("animation-time");
-        root.animationTime = x === undefined ? root.animationTime : x;
+        if (Number.isSafeInteger(x) && x >= 0 && x <= 10000)
+            root.animationTime = x;
+
         x = Config.read("spacing");
-        root.spacing = x === undefined ? root.spacing : x;
+        if (Number.isSafeInteger(x) && x >= 0 && x <= 128)
+            root.spacing = x;
     }
 }
