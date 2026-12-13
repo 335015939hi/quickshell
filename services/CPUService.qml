@@ -131,6 +131,13 @@ Singleton {
         onRunningChanged: {
             if (running) {
                 root.clearState();
+
+                // A stopped interval must not be included in the next usage
+                // calculation. The first post-resume sample establishes a
+                // fresh baseline for both aggregate and per-core counters.
+                statFile.previousIdle = 0;
+                statFile.previousTotal = 0;
+                statFile.previousCoreStats = ({});
             } else {
                 // Unload variables to free memory.
                 root.coreCount = 0;
