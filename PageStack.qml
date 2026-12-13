@@ -125,6 +125,7 @@ ColumnLayout {
         }
         Rectangle {
             width: root.currentPageView ? (root.currentPageView.configPage ? settingsButton.width : 0) : 0
+            visible: width > 0
             height: settingsButton.height
             anchors.right: parent.right
             color: "transparent"
