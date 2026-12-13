@@ -112,7 +112,20 @@ Singleton {
         }
     }
 
+    Connections {
+        target: Globals
+
+        function onDarkModeChanged() {
+            root.applyTheme();
+        }
+    }
+
     function applyTheme() {
+        // Matugen requires an image source. Keep the existing palette when
+        // no wallpaper has been selected instead of invoking it with "".
+        if (!root.currentWallpaper)
+            return;
+
         Quickshell.execDetached([Quickshell.shellDir + "/bin/applytheme.sh", root.currentWallpaper, Globals.darkMode ? "dark" : "light", Quickshell.shellDir]);
     }
 }
