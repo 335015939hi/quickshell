@@ -11,6 +11,7 @@ Singleton {
     id: root
     property int brightnessValue: -1
     property bool brightnessChanged: true
+    property bool initialized: false
     Process {
         id: brightnessGet
         running: root.brightnessChanged
@@ -23,7 +24,10 @@ Singleton {
                 // brightnessctl -m: device,class,current,percentage,max
                 let p = Number(fields[3].replace("%", ""));
                 if (Number.isFinite(p)) {
+                    // Let observers distinguish the first hardware read from
+                    // an actual brightness adjustment.
                     root.brightnessValue = p;
+                    root.initialized = true;
                 } else {
                     console.warn("Failed to read brightness:", text);
                     return;
