@@ -1,4 +1,4 @@
-//CaffeineService.qml
+//IdleService.qml
 pragma Singleton
 
 import Quickshell
