@@ -7,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Services.Notifications
 import qs.widgets
 import qs.shell
+import qs.services
 import "lock" as Lock
 
 ShellRoot {
@@ -61,5 +62,9 @@ ShellRoot {
                 rightBar.expanded = leftBar.expanded = bottomBar.expanded = topBar.expanded = false;
             }
         }
+    }
+
+    Component.onCompleted: {
+        IdleService.swayidleRefresh();
     }
 }

@@ -1,5 +1,4 @@
 //IdleService.qml
-
 pragma Singleton
 
 import Quickshell
@@ -154,38 +153,38 @@ Singleton {
     // Idle configuration
     // ─────────────────────────────────────────────
 
-    property double idleLockMs: 1000 * 60 * 0.5
-    property double idleSleepWhenLockedMs: 1000 * 60 * 5
-    property double idleSleepMs: 1000 * 60 * 10
-    property double idleDisplayoffWhenLockedMs: 1000 * 60 * 0.3
-    property double idleDisplayoffMs: 1000 * 60 * 10
+    property int idleLockS: 60 * 10
+    property int idleSleepWhenLockedS: 60 * 15.5
+    property int idleSleepS: 60 * 30
+    property int idleDisplayoffWhenLockedS: 60 * 15
+    property int idleDisplayoffS: 60 * 10.5
 
-    readonly property double currentIdleDisplayoffMs: Globals.screenLocked ? idleDisplayoffWhenLockedMs : idleDisplayoffMs
+    readonly property int currentIdleDisplayoffS: Globals.screenLocked ? idleDisplayoffWhenLockedS : idleDisplayoffS
 
-    readonly property double currentIdleSleepMs: Globals.screenLocked ? idleSleepWhenLockedMs : idleSleepMs
+    readonly property int currentIdleSleepS: Globals.screenLocked ? idleSleepWhenLockedS : idleSleepS
 
-    onIdleLockMsChanged: {
-        Config.write("idle-lock-ms", idleLockMs);
+    onIdleLockSChanged: {
+        Config.write("idle-lock-s", idleLockS);
         root.swayidleRefresh();
     }
 
-    onIdleSleepWhenLockedMsChanged: {
-        Config.write("idle-sleep-locked-ms", idleSleepWhenLockedMs);
+    onIdleSleepWhenLockedSChanged: {
+        Config.write("idle-sleep-locked-s", idleSleepWhenLockedS);
         root.swayidleRefresh();
     }
 
-    onIdleSleepMsChanged: {
-        Config.write("idle-sleep-ms", idleSleepMs);
+    onIdleSleepSChanged: {
+        Config.write("idle-sleep-s", idleSleepS);
         root.swayidleRefresh();
     }
 
-    onIdleDisplayoffWhenLockedMsChanged: {
-        Config.write("idle-displayoff-locked-ms", idleDisplayoffWhenLockedMs);
+    onIdleDisplayoffWhenLockedSChanged: {
+        Config.write("idle-displayoff-locked-s", idleDisplayoffWhenLockedS);
         root.swayidleRefresh();
     }
 
-    onIdleDisplayoffMsChanged: {
-        Config.write("idle-displayoff-ms", idleDisplayoffMs);
+    onIdleDisplayoffSChanged: {
+        Config.write("idle-displayoff-s", idleDisplayoffS);
         root.swayidleRefresh();
     }
 
@@ -206,23 +205,13 @@ Singleton {
         return "sh -c " + root.shellQuote(script);
     }
 
-    // Converts milliseconds to a valid swayidle timeout.
+    // Adds a timeout expressed directly in seconds and its optional resume command.
     // A zero or negative value disables that timeout.
-    function timeoutSeconds(milliseconds) {
-        const ms = Number(milliseconds);
-
-        if (!Number.isFinite(ms) || ms <= 0)
-            return 0;
-
-        return Math.max(1, Math.ceil(ms / 1000));
-    }
-
-    // Adds a timeout and its optional resume command.
-    function appendTimeout(args, milliseconds, command, resumeCommand) {
-        const seconds = root.timeoutSeconds(milliseconds);
-        if (seconds <= 0)
+    function appendTimeout(args, seconds, command, resumeCommand) {
+        const timeout = Math.trunc(Number(seconds));
+        if (!Number.isFinite(timeout) || timeout <= 0)
             return;
-        args.push("timeout", String(seconds), command);
+        args.push("timeout", String(timeout), command);
         if (resumeCommand !== undefined && resumeCommand !== null) {
             args.push("resume", resumeCommand);
         }
@@ -239,12 +228,12 @@ Singleton {
             // Don't repeatedly execute the lock command
             // while the session is already locked.
             if (!locked) {
-                root.appendTimeout(args, root.idleLockMs, root.shellCommand(MiscConfig.lockCmd));
+                root.appendTimeout(args, root.idleLockS, root.shellCommand(MiscConfig.lockCmd));
             }
             // Turn off displays.
-            root.appendTimeout(args, root.currentIdleDisplayoffMs, root.shellCommand(root.monitorOffCmd), root.shellCommand(root.monitorOnCmd));
+            root.appendTimeout(args, root.currentIdleDisplayoffS, root.shellCommand(root.monitorOffCmd), root.shellCommand(root.monitorOnCmd));
             // Suspend the computer.
-            root.appendTimeout(args, root.currentIdleSleepMs, "systemctl suspend");
+            root.appendTimeout(args, root.currentIdleSleepS, "systemctl suspend");
         }
         // Lock requests from logind.
         args.push("lock", root.shellCommand(MiscConfig.lockCmd));
@@ -310,7 +299,7 @@ Singleton {
     // ─────────────────────────────────────────────
 
     function readDuration(key, fallback) {
-        const value = Config.read(key);
+        let value = Config.read(key);
 
         if (value === undefined || value === null)
             return fallback;
@@ -320,19 +309,15 @@ Singleton {
         if (!Number.isFinite(number) || number < 0)
             return fallback;
 
-        return number;
+        return Math.trunc(number);
     }
 
     Component.onCompleted: {
-        root.idleLockMs = root.readDuration("idle-lock-ms", root.idleLockMs);
-
-        root.idleSleepWhenLockedMs = root.readDuration("idle-sleep-locked-ms", root.idleSleepWhenLockedMs);
-
-        root.idleSleepMs = root.readDuration("idle-sleep-ms", root.idleSleepMs);
-
-        root.idleDisplayoffWhenLockedMs = root.readDuration("idle-displayoff-locked-ms", root.idleDisplayoffWhenLockedMs);
-
-        root.idleDisplayoffMs = root.readDuration("idle-displayoff-ms", root.idleDisplayoffMs);
+        root.idleLockS = root.readDuration("idle-lock-s", root.idleLockS);
+        root.idleSleepWhenLockedS = root.readDuration("idle-sleep-locked-s", root.idleSleepWhenLockedS);
+        root.idleSleepS = root.readDuration("idle-sleep-s", root.idleSleepS);
+        root.idleDisplayoffWhenLockedS = root.readDuration("idle-displayoff-locked-s", root.idleDisplayoffWhenLockedS);
+        root.idleDisplayoffS = root.readDuration("idle-displayoff-s", root.idleDisplayoffS);
 
         const lid = Config.read("caffeine-lidswitch");
         if (typeof lid === "boolean")
