@@ -15,7 +15,7 @@ Row {
     property color textColor: Matugen.on_surface
     property color placeholderColor: Matugen.on_surface_variant
     property color backgroundColor: "transparent"
-    property color borderColor: Matugen.primary
+    property color borderColor: Matugen.outline
     property color focusedBorderColor: Matugen.primary
 
     property int horizontalPadding: Globals.spacing
@@ -68,8 +68,30 @@ Row {
         clip: true
 
         Behavior on border.color {
+            enabled: !acceptChangeColor.running
             ColorAnimation {
                 duration: Globals.animationTime
+                easing.type: Easing.InOutCubic
+            }
+        }
+
+        SequentialAnimation {
+            id: acceptChangeColor
+            ColorAnimation {
+                target: field.border
+                property: "color"
+                from: root.focusedBorderColor
+                to: root.borderColor
+                duration: Globals.animationTimea
+                easing.type: Easing.InOutCubic
+            }
+            ColorAnimation {
+                target: field.border
+                property: "color"
+                from: root.borderColor
+                to: root.focusedBorderColor
+                duration: Globals.animationTime
+                easing.type: Easing.InOutCubic
             }
         }
 
@@ -117,7 +139,10 @@ Row {
             font.pixelSize: root.fontPixelSize
 
             onTextChanged: root.edited(text)
-            onAccepted: root.accepted()
+            onAccepted: {
+                acceptChangeColor.start();
+                root.accepted();
+            }
 
             Keys.onPressed: event => root.keyPressed(event)
         }
