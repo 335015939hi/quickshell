@@ -161,6 +161,9 @@ PanelWindow {
         target: BrightnessService
 
         function onBrightnessValueChanged() {
+            if (!BrightnessService.initialized)
+                return;
+
             if (Globals.suspendBrightnessChangePopup <= 0) {
                 root.showBrightness = true;
                 root.expanded = true;
