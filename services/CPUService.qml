@@ -5,17 +5,14 @@ import Quickshell
 import QtQuick
 import Quickshell.Io
 import qs
+import qs.services
 
 Singleton {
     id: root
     // CPU polling
     property int polling: 0
-    property bool backgroundPolling: false
-    onBackgroundPollingChanged: {
-        Config.write("cpu-background-polling", backgroundPolling);
-    }
 
-    property var usage: new Uint16Array(Globals.sysmonRememberUnits) // per-10000 usage
+    property var usage: new Uint16Array(MiscConfig.sysmonRememberUnits) // per-10000 usage
     property var usagePerCore: []
     property int coreCount: 0
 
@@ -26,7 +23,7 @@ Singleton {
     function clearState() {
         root.coreCount = 0;
         root.usagePerCore = [];
-        root.usage = new Uint16Array(Globals.sysmonRememberUnits);
+        root.usage = new Uint16Array(MiscConfig.sysmonRememberUnits);
     }
 
     function pushUsage(usagePer10000: int) {
@@ -35,7 +32,7 @@ Singleton {
     }
     function pushUsagePerCore(usagePer10000: int, coreIndex: int) {
         while (root.usagePerCore.length < coreIndex + 1) {
-            root.usagePerCore.push(new Uint16Array(Globals.sysmonRememberUnits));
+            root.usagePerCore.push(new Uint16Array(MiscConfig.sysmonRememberUnits));
             root.coreCount++;
         }
         root.usagePerCore[coreIndex].copyWithin(1, 0);
@@ -100,7 +97,7 @@ Singleton {
     }
 
     Connections {
-        target: Globals
+        target: MiscConfig
         function onSysmonRememberUnitsChanged() {
             root.clearState();
         }
@@ -124,9 +121,9 @@ Singleton {
     Timer {
         id: pollTimer
 
-        interval: Globals.pollIntervalMs
+        interval: MiscConfig.pollIntervalMs
         repeat: true
-        running: root.backgroundPolling || root.polling > 0
+        running: MiscConfig.systemBackgroundPoll || root.polling > 0
 
         onTriggered: {
             statFile.reload();
@@ -141,10 +138,5 @@ Singleton {
                 root.usagePerCore = root.usage = null;
             }
         }
-    }
-
-    Component.onCompleted: {
-        const x = Config.read("cpu-background-polling");
-        root.backgroundPolling = x === undefined ? false : x;
     }
 }

@@ -6,6 +6,7 @@ import Quickshell
 import QtQuick
 import Quickshell.Networking
 import Quickshell.Io
+import qs.services
 
 Singleton {
     id: root
@@ -29,7 +30,6 @@ Singleton {
         return Qt.hsva(((color.hsvHue + degrees) % 360) / 360, color.hsvSaturation, color.hsvValue, color.a);
     }
 
-    property bool sysmonAllGraphsToggle: true
     property string wallpaper: ""
     property bool darkMode: true
     Process {
@@ -73,10 +73,6 @@ Singleton {
     //screen is locked. needed for idle service
     property bool screenLocked: false
 
-    //system stats polling
-    property int pollIntervalMs: 500
-    property int sysmonRememberUnits: 360
-
     //RAM polling
     property int memoryPolling: 0
     property double memoryUsageGiB: memoryMaxGiB - memoryAvailGiB
@@ -106,7 +102,7 @@ Singleton {
     }
 
     Timer {
-        interval: root.pollIntervalMs
+        interval: MiscConfig.pollIntervalMs
         repeat: true
         running: root.memoryPolling > 0
 

@@ -15,11 +15,19 @@ Singleton {
     property string shutdownCmd: "systemctl poweroff"
     property string logoutCmd: "hyprshutdown"
 
+    //system stats polling
+    property bool systemBackgroundPoll: true
+    property int pollIntervalMs: 500
+    property int sysmonRememberUnits: 300
+
     onSleepCmdChanged: Config.write("sleep-command", sleepCmd)
     onLockCmdChanged: Config.write("lock-command", lockCmd)
     onRebootCmdChanged: Config.write("reboot-command", rebootCmd)
     onShutdownCmdChanged: Config.write("shutdown-command", shutdownCmd)
     onLogoutCmdChanged: Config.write("logout-command", logoutCmd)
+    onSystemBackgroundPollChanged: Config.write("system-stats-background-poll", systemBackgroundPoll)
+    onPollIntervalMsChanged: Config.write("system-stats-background-poll-interval", pollIntervalMs)
+    onSysmonRememberUnitsChanged: Config.write("system-stats-background-poll-remember-count", sysmonRememberUnits)
 
     Component.onCompleted: {
         let x;
@@ -33,5 +41,11 @@ Singleton {
         shutdownCmd = x === undefined ? shutdownCmd : x;
         x = Config.read("logout-command");
         logoutCmd = x === undefined ? logoutCmd : x;
+        x = Config.read("system-stats-background-poll");
+        systemBackgroundPoll = x === undefined ? systemBackgroundPoll : x;
+        x = Config.read("system-stats-background-poll-interval");
+        pollIntervalMs = x === undefined ? pollIntervalMs : x;
+        x = Config.read("system-stats-background-poll-remember-count");
+        sysmonRememberUnits = x === undefined ? sysmonRememberUnits : x;
     }
 }

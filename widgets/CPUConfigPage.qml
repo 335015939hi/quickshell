@@ -15,14 +15,6 @@ PageView {
         ScrollView {
             ColumnLayout {
                 width: parent.width
-                Rows.Switch {
-                    Layout.fillWidth: true
-                    text: "Enable background polling"
-                    checked: CPUService.backgroundPolling
-                    onToggle: {
-                        CPUService.backgroundPolling = !CPUService.backgroundPolling;
-                    }
-                }
             }
         }
     }

@@ -86,6 +86,14 @@ Slide {
                                 ScreenRecordButton {
                                     pageStack: stack
                                 }
+                                IconButton {
+                                    icon: "preferences-system-symbolic"
+                                    onClicked: stack.pushPageView(shellConfigPage)
+                                    ShellConfigPage {
+                                        id: shellConfigPage
+                                    }
+                                    tooltip: "Settings"
+                                }
                             }
                             BrightnessSlider {
                                 Layout.fillWidth: true
