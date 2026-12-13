@@ -13,4 +13,7 @@ QtObject {
     property bool isCurrent: pageStack ? pageStack.currentPageView == root : false
     property PageStack pageStack: null//internal use
 
+    StackView.onRemoved: {
+        root.pageStack = null;
+    }
 }

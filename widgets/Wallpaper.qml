@@ -32,6 +32,10 @@ Item {
         verticalAnimation.stop();
         zoomAnimation.stop();
         wipeAnimation.stop();
+        slideTogetherRight.stop();
+        slideTogetherDown.stop();
+        slideTogetherUp.stop();
+        slideTogetherLeft.stop();
     }
 
     // Reset both image layers.
@@ -356,6 +360,7 @@ Item {
             duration: root.transitionDuration
             easing.type: Easing.InOutCubic
         }
+        onFinished: root.finishTransition()
     }
     //6. slide together to the left
     ParallelAnimation {
@@ -376,6 +381,7 @@ Item {
             duration: root.transitionDuration
             easing.type: Easing.InOutCubic
         }
+        onFinished: root.finishTransition()
     }
     //7. slide together up
     ParallelAnimation {
@@ -396,6 +402,7 @@ Item {
             duration: root.transitionDuration
             easing.type: Easing.InOutCubic
         }
+        onFinished: root.finishTransition()
     }
     //8. slide together down
     ParallelAnimation {
@@ -416,5 +423,6 @@ Item {
             duration: root.transitionDuration
             easing.type: Easing.InOutCubic
         }
+        onFinished: root.finishTransition()
     }
 }

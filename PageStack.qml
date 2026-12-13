@@ -17,8 +17,8 @@ ColumnLayout {
         pageViewDepth++;
     }
     function popPageView() {
-        if (root.currentPageView)
-            root.currentPageView.pageStack = null;
+        //if (root.currentPageView)
+        //     root.currentPageView.pageStack = null;
         stack.pop();
         pageViewList.pop();
         pageViewDepth--;
@@ -46,7 +46,7 @@ ColumnLayout {
     property alias popExit: stack.popExit
     property alias replaceEnter: stack.replaceEnter
     property alias replaceExit: stack.replaceExit
-    function push() {
+    /*function push() {
         pageViewList.push(null);
         return stack.push.apply(stack, arguments);
     }
@@ -82,7 +82,7 @@ ColumnLayout {
     }
     function replaceCurrentItem() {
         return stack.replaceCurrentItem.apply(stack, arguments);
-    }
+      }*/
 
     Shortcut {
         sequence: "Esc"
@@ -149,5 +149,38 @@ ColumnLayout {
 
         Layout.fillWidth: true
         Layout.fillHeight: true
+
+        pushEnter: Transition {
+            XAnimator {
+                from: stack.width
+                to: 0
+                duration: Globals.animationTime
+                easing.type: Easing.InOutCubic
+            }
+        }
+        pushExit: Transition {
+            XAnimator {
+                from: 0
+                to: -stack.width
+                duration: Globals.animationTime
+                easing.type: Easing.InOutCubic
+            }
+        }
+        popEnter: Transition {
+            XAnimator {
+                from: -stack.width
+                to: 0
+                duration: Globals.animationTime
+                easing.type: Easing.InOutCubic
+            }
+        }
+        popExit: Transition {
+            XAnimator {
+                from: 0
+                to: stack.width
+                duration: Globals.animationTime
+                easing.type: Easing.InOutCubic
+            }
+        }
     }
 }
