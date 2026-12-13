@@ -136,7 +136,7 @@ ColumnLayout {
             }
             IconButton {
                 id: settingsButton
-                icon: "settings-configure"
+                icon: "preferences-system-symbolic"
                 onClicked: {
                     root.pushPageView(currentPageView.configPage);
                 }
