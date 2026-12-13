@@ -15,7 +15,7 @@ ColumnLayout {
         Layout.fillWidth: true
         IconButton {
             id: icon
-            icon: CaffeineService.enabled ? "system-suspend-inhibited" : "system-suspend-uninhibited"
+            icon: IdleService.caffeineEnabled ? "system-suspend-inhibited" : "system-suspend-uninhibited"
             onClicked: {
                 if (root.pageStack) {
                     pageStack.pushPageView(caffeinePage);
@@ -23,9 +23,9 @@ ColumnLayout {
             }
         }
         ToggleSwitch {
-            checked: CaffeineService.enabled
+            checked: IdleService.caffeineEnabled
             onCheck: {
-                CaffeineService.enabled = !CaffeineService.enabled;
+                IdleService.caffeineEnabled = !IdleService.caffeineEnabled;
             }
         }
         Item {
@@ -35,10 +35,10 @@ ColumnLayout {
             Layout.fillWidth: true
             height: icon.height / 2
             start: 0
-            end: CaffeineService.availableTimes.length
-            progress: CaffeineService.lastTimeIndex + 1
+            end: IdleService.caffeineAvailableTimes.length
+            progress: IdleService.lastTimeIndex + 1
             changeValue: function (v) {
-                CaffeineService.lastTimeIndex = v - 1;
+                IdleService.lastTimeIndex = v - 1;
             }
         }
     }
@@ -49,7 +49,7 @@ ColumnLayout {
         }
         Rectangle {
             Layout.fillWidth: true
-            height: CaffeineService.enabled ? text.height + Globals.spacing : 0
+            height: IdleService.caffeineEnabled ? text.height + Globals.spacing : 0
             clip: true
             color: "transparent"
             CrossFadeText {
@@ -58,7 +58,7 @@ ColumnLayout {
                 property int timeLeft: 0
                 color: Matugen.on_surface
                 function refresh() {
-                    text.timeLeft = CaffeineService.getSecondsLeft();
+                    text.timeLeft = IdleService.caffeineGetSecondsLeft();
                     let minutes = Math.floor((15 + text.timeLeft) / 60);
                     let hours = Math.floor((900 + text.timeLeft) / 3600);
                     let t = "Caffeine: ";
@@ -74,7 +74,7 @@ ColumnLayout {
                     text.text = t;
                 }
                 Timer {
-                    running: CaffeineService.enabled
+                    running: IdleService.caffeineEnabled
                     interval: text.timeLeft < 120 ? 1000 : 10000
                     repeat: true
                     onTriggered: {
@@ -98,8 +98,8 @@ ColumnLayout {
     }
 
     Connections {
-        target: CaffeineService
-        function onTimeTargetChanged() {
+        target: IdleService
+        function onCaffeineTimeTargetChanged() {
             text.refresh();
         }
     }

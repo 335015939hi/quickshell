@@ -16,17 +16,17 @@ PageView {
             Rows.Switch {
                 Layout.fillWidth: true
                 text: "Block laptop lid behavior"
-                checked: CaffeineService.blockLidSwitch
+                checked: IdleService.blockLidSwitch
                 onToggle: function () {
-                    CaffeineService.blockLidSwitch = !CaffeineService.blockLidSwitch;
+                    IdleService.blockLidSwitch = !IdleService.blockLidSwitch;
                 }
             }
             Rows.Switch {
                 Layout.fillWidth: true
                 text: "Block sleep"
-                checked: CaffeineService.blockSleep
+                checked: IdleService.blockSleep
                 onToggle: function () {
-                    CaffeineService.blockSleep = !CaffeineService.blockSleep;
+                    IdleService.blockSleep = !IdleService.blockSleep;
                 }
             }
             Item {
