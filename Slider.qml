@@ -5,7 +5,12 @@ import QtQuick
 HoverArea {
     id: root
 
+    // A slider is adjusted with the arrow keys, not activated like a button.
+    keyboardActivation: false
+
     property int buttonExtraSize: height / 1.5
+    property real stepSize: 1
+    readonly property real pageStepSize: Math.max(stepSize, Math.abs(end - start) / 10)
 
     property var changeValue: function (newValue) {
         bar.progress = newValue;
@@ -33,6 +38,51 @@ HoverArea {
         root.changeValue(Math.round(bar.start + clamped * (bar.end - bar.start)));
     }
 
+    function adjustBy(amount) {
+        const minimum = Math.min(bar.start, bar.end);
+        const maximum = Math.max(bar.start, bar.end);
+        const nextValue = Math.max(minimum, Math.min(maximum, bar.progress + amount));
+
+        root.changeValue(nextValue);
+    }
+
+    Keys.onPressed: event => {
+        let direction = 0;
+
+        if (event.key === Qt.Key_Home) {
+            root.changeValue(Math.min(bar.start, bar.end));
+            event.accepted = true;
+            return;
+        }
+
+        if (event.key === Qt.Key_End) {
+            root.changeValue(Math.max(bar.start, bar.end));
+            event.accepted = true;
+            return;
+        }
+
+        if (event.key === Qt.Key_PageUp) {
+            direction = 1;
+        } else if (event.key === Qt.Key_PageDown) {
+            direction = -1;
+        } else if (bar.vertical) {
+            if (event.key === Qt.Key_Up)
+                direction = 1;
+            else if (event.key === Qt.Key_Down)
+                direction = -1;
+        } else {
+            if (event.key === Qt.Key_Right)
+                direction = 1;
+            else if (event.key === Qt.Key_Left)
+                direction = -1;
+        }
+
+        if (direction !== 0) {
+            root.adjustBy(direction * (event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown ? root.pageStepSize : root.stepSize));
+            event.accepted = true;
+        }
+    }
+
     ProgressBar {
         id: bar
 
@@ -42,7 +92,7 @@ HoverArea {
 
         anchors.centerIn: parent
 
-        borderShowing: root.containsMouse
+        borderShowing: root.containsMouse || root.activeFocus
         borderColor: Matugen.primary
         emptyColor: Matugen.primary_container
         fillColor: Matugen.primary
@@ -55,6 +105,7 @@ HoverArea {
             }
         }
     }
+
     onClicked: function (mouse) {
         setValueAt(Qt.point(mouse.x, mouse.y));
     }
@@ -126,7 +177,7 @@ HoverArea {
 
             color: Matugen.on_primary_container
 
-            border.color: buttonHover.hovered ? Matugen.on_primary : "transparent"
+            border.color: buttonHover.hovered || root.activeFocus ? Matugen.on_primary : "transparent"
 
             border.width: 1
 
