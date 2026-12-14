@@ -29,7 +29,7 @@ PageView {
             text: MiscConfig.pollIntervalMs + ""
             onAccepted: {
                 let n = Number(text);
-                if (Number.isNaN(n)) {
+                if (!Number.isSafeInteger(n) || n < 1 || n > 60000) {
                     text = MiscConfig.pollIntervalMs + "";
                     return;
                 }
@@ -41,7 +41,7 @@ PageView {
             text: MiscConfig.sysmonRememberUnits + ""
             onAccepted: {
                 let n = Number(text);
-                if (Number.isNaN(n)) {
+                if (!Number.isSafeInteger(n) || n < 1 || n > 100000) {
                     text = MiscConfig.sysmonRememberUnits + "";
                     return;
                 }
