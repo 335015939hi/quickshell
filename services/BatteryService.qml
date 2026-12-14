@@ -54,20 +54,17 @@ Singleton {
     }
     Process {
         id: system76ChargeThresholdSetter
-        property int newStart
-        property int newEnd
-        command: ["system76-power", "charge-thresholds", newStart + "", newEnd + ""]
         running: false
         onExited: {
-            system76ChargeThresholdReader.running = true;
+            // Re-read after each completion, including a replacement request.
+            system76ChargeThresholdReader.exec(["system76-power", "charge-thresholds"]);
         }
     }
     IpcHandler {
         target: "charge-thresholds"
         function set(start: int, end: int) {
-            system76ChargeThresholdSetter.newStart = start;
-            system76ChargeThresholdSetter.newEnd = end;
-            system76ChargeThresholdSetter.running = true;
+            // Restart a running setter with the newest slider values.
+            system76ChargeThresholdSetter.exec(["system76-power", "charge-thresholds", String(start), String(end)]);
         }
     }
 }
