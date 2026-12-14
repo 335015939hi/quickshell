@@ -93,12 +93,14 @@ void main() {
     float edgeMin = min(projectedLeft, projectedRight);
     float edgeMax = max(projectedLeft, projectedRight);
 
-    // Small antialiasing at the projected card edges lets the new wallpaper
-    // show through the gaps as the tiles turn edge-on.
-    float edgeAA = 0.0001 + 0.012 * rotationAmount;
-    float cardCoverage =
+    // Antialias the projected edges, but do not expose the destination
+    // between tiles while they are still flat. Fade the geometric coverage
+    // in with the rotation so stationary/delayed tiles remain seamless.
+    const float edgeAA = 0.012;
+    float projectedCoverage =
         smoothstep(edgeMin - edgeAA, edgeMin + edgeAA, screenLocal.x)
         * (1.0 - smoothstep(edgeMax - edgeAA, edgeMax + edgeAA, screenLocal.x));
+    float cardCoverage = mix(1.0, projectedCoverage, rotationAmount);
 
     float tileX = clamp(
         unprojectTileX(screenLocal.x, cosine, sine),
