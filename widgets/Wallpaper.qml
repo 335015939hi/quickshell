@@ -433,7 +433,7 @@ Rectangle {
         interval: 50
         repeat: false
         onTriggered: {
-            if (root.shaderRunning && !root.shaderHandoff)
+            if (root.shaderRunning && !root.shaderFrozen)
                 shaderAnimation.start();
         }
     }
