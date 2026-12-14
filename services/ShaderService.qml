@@ -17,7 +17,7 @@ Singleton {
 
     readonly property string sourcePath: Quickshell.shellDir + "/shaders/wallpaper_transition.frag"
     readonly property string outputPath: Quickshell.cacheDir + "/shaders/wallpaper_transition.frag.qsb"
-    readonly property url compiledUrl: "file://" + outputPath
+    property url compiledUrl: ""
 
     signal compilationFinished(bool success)
 
@@ -52,6 +52,7 @@ Singleton {
 
         onExited: function(exitCode, exitStatus) {
             if (exitCode === 0) {
+                root.compiledUrl = "file://" + root.outputPath;
                 root.status = root.Ready;
                 root.errorString = "";
                 root.compilationFinished(true);
