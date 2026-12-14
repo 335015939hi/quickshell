@@ -2,6 +2,7 @@ import QtQuick
 
 Item {
     id: root
+
     property string text
     property alias font: first.font
     property alias color: first.color
@@ -11,24 +12,29 @@ Item {
     property alias verticalAlignment: first.verticalAlignment
 
     property bool firstEnabled: true
-    property string lastText
+    property bool initialized: false
+
     Component.onCompleted: {
-        lastText = text;
+        first.text = text;
+        second.text = text;
+        initialized = true;
     }
+
     onTextChanged: {
-        if (firstEnabled) {
+        if (!initialized)
+            return;
+
+        if (firstEnabled)
             second.text = text;
-            first.text = lastText;
-        } else {
-            second.text = lastText;
+        else
             first.text = text;
-        }
-        lastText = text;
+
         firstEnabled = !firstEnabled;
     }
 
-    height: firstEnabled ? first.implicitHeight : second.implicitHeight
     width: firstEnabled ? first.implicitWidth : second.implicitWidth
+    height: firstEnabled ? first.implicitHeight : second.implicitHeight
+
     Behavior on width {
         enabled: root.sizeChangeAnimation
         NumberAnimation {
@@ -36,6 +42,7 @@ Item {
             easing.type: Easing.InOutCubic
         }
     }
+
     Behavior on height {
         enabled: root.sizeChangeAnimation
         NumberAnimation {
@@ -48,11 +55,12 @@ Item {
         color: "transparent"
         clip: root.sizeChangeAnimation
         anchors.fill: parent
+
         Text {
             id: first
             anchors.centerIn: parent
-            text: root.text
             opacity: root.firstEnabled ? 1 : 0
+
             Behavior on opacity {
                 NumberAnimation {
                     duration: Globals.animationTime
@@ -60,14 +68,16 @@ Item {
                 }
             }
         }
+
         Text {
             id: second
             anchors.centerIn: parent
             color: first.color
             font: first.font
-            opacity: root.firstEnabled ? 0 : 1
             horizontalAlignment: first.horizontalAlignment
             verticalAlignment: first.verticalAlignment
+            opacity: root.firstEnabled ? 0 : 1
+
             Behavior on opacity {
                 NumberAnimation {
                     duration: Globals.animationTime

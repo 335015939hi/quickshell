@@ -11,7 +11,9 @@ ColumnLayout {
 
     function pushPageView(page: PageView) {
         stack.push(page.component);
-        title.text = page.title;
+        title.text = Qt.binding(() => {
+            return page.title;
+        });
         page.pageStack = root;
         pageViewList.push(page);
         pageViewDepth++;
