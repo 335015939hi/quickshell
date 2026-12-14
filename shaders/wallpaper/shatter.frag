@@ -21,7 +21,7 @@ float smootherstep01(float x) {
 
 float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
+    p += dot(p, p + vec2(45.32));
     return fract(p.x * p.y);
 }
 float noise21(vec2 p) {
@@ -39,7 +39,7 @@ float fbm(vec2 p) {
     float amplitude = 0.5;
     for (int i = 0; i < 4; ++i) {
         value += noise21(p) * amplitude;
-        p = p * 2.03 + 17.1;
+        p = p * 2.03 + vec2(17.1);
         amplitude *= 0.5;
     }
     return value;
@@ -83,10 +83,10 @@ void main() {
                 continue;
 
             float seed = hash21(cell);
-            vec2 sourceCenter = (cell + 0.5) / grid;
+            vec2 sourceCenter = (cell + vec2(0.5)) / grid;
             vec2 randomVector = vec2(
-                hash21(cell + 13.7),
-                hash21(cell + 41.3)
+                hash21(cell + vec2(13.7)),
+                hash21(cell + vec2(41.3))
             ) - 0.5;
 
             float delay = seed * 0.12;
@@ -94,14 +94,14 @@ void main() {
             float activation = smootherstep01(t / 0.28);
             float shardFade = smootherstep01((t - 0.66) / 0.34);
 
-            vec2 radial = (sourceCenter - 0.5) * vec2(aspect, 1.0);
+            vec2 radial = (sourceCenter - vec2(0.5)) * vec2(aspect, 1.0);
             vec2 direction = normalize(radial + randomVector * 0.65
                 + vec2(0.0001, 0.0));
             vec2 displacement = direction * (0.38 + seed * 0.28) * t * t;
             vec2 destinationCenter = sourceCenter + displacement / grid;
 
             vec2 local = (uv - destinationCenter) * grid;
-            float spin = (hash21(cell + 29.1) - 0.5) * 3.4 * t;
+            float spin = (hash21(cell + vec2(29.1)) - 0.5) * 3.4 * t;
             float scale = mix(1.0, 0.10, smootherstep01(t));
             vec2 sourceLocal = rotate2d(local, -spin) / max(scale, 0.001);
             float extent = max(abs(sourceLocal.x), abs(sourceLocal.y));
