@@ -5,7 +5,15 @@ Rectangle {
     property double start: 0
     property double end: 100
     required property double progress
-    property string text: 100 * progress / (end - start) + "%"
+
+    readonly property real normalizedProgress: {
+        const range = end - start;
+        if (!Number.isFinite(range) || range === 0 || !Number.isFinite(progress))
+            return 0;
+        return Math.max(0, Math.min(1, (progress - start) / range));
+    }
+
+    property string text: 100 * normalizedProgress + "%"
 
     property int borderWidth: 1
     property color borderColor: Matugen.primary
@@ -20,7 +28,7 @@ Rectangle {
     implicitHeight: height
     implicitWidth: width
     readonly property bool vertical: height > width
-    readonly property int progressSize: (vertical ? height : width) * progress / (end - start)
+    readonly property int progressSize: (vertical ? height : width) * normalizedProgress
     radius: vertical ? width / 2 : height / 2
 
     color: "transparent"
