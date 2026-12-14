@@ -14,6 +14,10 @@ layout(std140, binding = 0) uniform buf {
 };
 layout(binding = 1) uniform sampler2D fromSource;
 layout(binding = 2) uniform sampler2D toSource;
+float smootherstep01(float x) {
+    x = clamp(x, 0.0, 1.0);
+    return x * x * x * (x * (x * 6.0 - 15.0) + 10.0);
+}
 
 float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -43,36 +47,43 @@ float fbm(vec2 p) {
 
 void main() {
     vec2 uv = clamp(qt_TexCoord0, vec2(0.0), vec2(1.0));
-    float p = clamp(progress, 0.0, 1.0);
+    float rawProgress = clamp(progress, 0.0, 1.0);
     vec4 oldColor = texture(fromSource, uv);
     vec4 newColor = texture(toSource, uv);
 
-    if (p <= 0.0) {
+    if (rawProgress <= 0.0) {
         fragColor = oldColor * qt_Opacity;
         return;
     }
-    if (p >= 1.0) {
+    if (rawProgress >= 1.0) {
         fragColor = newColor * qt_Opacity;
         return;
     }
 
+    float p = smootherstep01(rawProgress);
     float aspect = resolution.x / max(resolution.y, 1.0);
     vec2 point = uv * vec2(aspect, 1.0);
-    float height = fbm(point * 3.8 + vec2(p * 0.18, -p * 0.12));
+
+    float height = fbm(point * 3.8 + vec2(p * 0.14, -p * 0.10));
     height += (fbm(point * 8.5 - vec2(p * 0.3, p * 0.2)) - 0.35) * 0.12;
 
-    float reveal = smoothstep(height - 0.028, height + 0.028, p);
+    float threshold = mix(-0.08, 1.08, p);
+    float reveal = smoothstep(height - 0.065, height + 0.065, threshold);
     vec3 color = mix(oldColor.rgb, newColor.rgb, reveal);
 
-    // Elevation contours and a brighter line at the moving terrain boundary.
+    // Keep contour lines visible around the moving edge, then fade them
+    // smoothly before the last frame becomes the unmodified new wallpaper.
     float contourPhase = fract(height * 15.0);
     float contourDistance = min(contourPhase, 1.0 - contourPhase);
-    float contour = 1.0 - smoothstep(0.018, 0.055, contourDistance);
-    float front = exp(-abs(height - p) * 58.0) * sin(3.14159265 * p);
-    vec3 contourColor = mix(matugenPrimary.rgb, matugenTertiary.rgb, contourPhase);
-    float contourAlpha = contour * (0.07 + front * 0.32) * sin(3.14159265 * p);
+    float contour = 1.0 - smoothstep(0.018, 0.060, contourDistance);
+    float envelope = sin(3.14159265 * p);
+    float front = exp(-abs(height - threshold) * 38.0) * envelope;
+    vec3 contourColor = mix(matugenPrimary.rgb, matugenTertiary.rgb,
+        contourPhase);
+    float contourAlpha = contour * (0.055 + front * 0.30) * envelope;
+
     color = mix(color, contourColor, contourAlpha);
-    color += matugenOnSurface.rgb * front * 0.10;
+    color += matugenOnSurface.rgb * front * 0.08;
 
     fragColor = vec4(color, mix(oldColor.a, newColor.a, reveal)) * qt_Opacity;
 }
