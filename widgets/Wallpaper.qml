@@ -43,9 +43,7 @@ Rectangle {
         zoomThroughAnimation.stop();
         shaderAnimation.stop();
         shaderWarmupTimer.stop();
-        shaderHandoffAnimation.stop();
-        shaderHandoff = false;
-        shaderHandoffProgress = 0;
+        shaderFrozen = false;
         shaderRunning = false;
     }
 
@@ -182,8 +180,7 @@ Rectangle {
     function startShaderTransition() {
         waitingForShader = false;
         shaderProgress = 0;
-        shaderHandoff = false;
-        shaderHandoffProgress = 0;
+        shaderFrozen = false;
 
         // Activate the effect at its exact first-frame state before advancing
         // progress. This gives the scene graph time to populate both textures.
@@ -191,18 +188,15 @@ Rectangle {
         shaderWarmupTimer.start();
     }
 
-    function beginShaderHandoff() {
-        if (!shaderRunning || shaderHandoff)
+    function completeShaderTransition() {
+        if (!shaderRunning)
             return;
 
-        // Put the final wallpaper underneath the shader before fading the
-        // shader away. The old image must not remain visible during the handoff.
+        // Progress 1 renders the destination texture directly. Freeze both
+        // ShaderEffectSource textures and keep this exact output on screen;
+        // swapping back to a regular Image can introduce a color/brightness pop.
         shaderProgress = 1.0;
-        outgoingImage.opacity = 0;
-        incomingImage.opacity = 1;
-        shaderHandoff = true;
-        shaderHandoffProgress = 0;
-        shaderHandoffAnimation.start();
+        shaderFrozen = true;
     }
 
     // Remove the outgoing image after the animation and its visual handoff.
@@ -210,9 +204,8 @@ Rectangle {
         waitingForImage = false;
         waitingForShader = false;
         shaderWarmupTimer.stop();
+        shaderFrozen = false;
         shaderRunning = false;
-        shaderHandoff = false;
-        shaderHandoffProgress = 0;
 
         outgoingSource = "";
 
@@ -240,8 +233,7 @@ Rectangle {
 
     property bool waitingForShader: false
     property bool shaderRunning: false
-    property bool shaderHandoff: false
-    property real shaderHandoffProgress: 0
+    property bool shaderFrozen: false
     property real shaderProgress: 0
 
     Connections {
@@ -339,8 +331,8 @@ Rectangle {
         id: outgoingTexture
         anchors.fill: parent
         sourceItem: root.shaderRunning ? outgoingImage : null
-        hideSource: root.shaderRunning && !root.shaderHandoff
-        live: true
+        hideSource: root.shaderRunning
+        live: !root.shaderFrozen
         visible: false
     }
 
@@ -348,8 +340,8 @@ Rectangle {
         id: incomingTexture
         anchors.fill: parent
         sourceItem: root.shaderRunning ? incomingImage : null
-        hideSource: root.shaderRunning && !root.shaderHandoff
-        live: true
+        hideSource: root.shaderRunning
+        live: !root.shaderFrozen
         visible: false
     }
 
@@ -358,7 +350,6 @@ Rectangle {
 
         anchors.fill: parent
         z: 2
-        opacity: 1.0 - root.shaderHandoffProgress
         active: root.shaderRunning && !!ShaderService.compiledShaders[WallpaperService.shaderKeyForTransition(root.activeTransition)]
 
         sourceComponent: Component {
@@ -432,7 +423,7 @@ Rectangle {
         duration: root.transitionDuration
         // Each tile already uses smootherstep. A second global easing curve
         // compounds the slow start and leaves early tile seams hanging onscreen.
-        onFinished: root.beginShaderHandoff()
+        onFinished: root.completeShaderTransition()
     }
 
     // Give ShaderEffectSource and the ShaderEffect one frame to initialize
@@ -445,19 +436,6 @@ Rectangle {
             if (root.shaderRunning && !root.shaderHandoff)
                 shaderAnimation.start();
         }
-    }
-
-    // Fade only the shader layer. The destination Image is already fully
-    // visible underneath it, so the outgoing wallpaper cannot leak through.
-    NumberAnimation {
-        id: shaderHandoffAnimation
-        target: root
-        property: "shaderHandoffProgress"
-        from: 0
-        to: 1
-        duration: 160
-        easing.type: Easing.OutCubic
-        onFinished: root.finishTransition()
     }
 
     // 0: Fade
