@@ -8,6 +8,8 @@ layout(std140, binding = 0) uniform buf {
     float qt_Opacity;
     float progress;
     vec2 resolution;
+    vec2 fromImageSize;
+    vec2 toImageSize;
     vec4 matugenPrimary;
     vec4 matugenSecondary;
     vec4 matugenTertiary;
@@ -32,6 +34,23 @@ float smootherstep01(float x) {
     return x * x * x * (x * (x * 6.0 - 15.0) + 10.0);
 }
 
+// Reproduce Image.PreserveAspectCrop for direct Image texture samplers.
+// Image samplers expose the original texture and do not apply the QML fillMode.
+vec2 cropUv(vec2 uv, vec2 imageSize) {
+    float viewportAspect = resolution.x / max(resolution.y, 1.0);
+    float imageAspect = imageSize.x / max(imageSize.y, 1.0);
+
+    if (imageAspect > viewportAspect) {
+        float visibleWidth = viewportAspect / imageAspect;
+        uv.x = 0.5 + (uv.x - 0.5) * visibleWidth;
+    } else {
+        float visibleHeight = imageAspect / viewportAspect;
+        uv.y = 0.5 + (uv.y - 0.5) * visibleHeight;
+    }
+
+    return clamp(uv, vec2(0.001), vec2(0.999));
+}
+
 // Perspective projection of a point on a tile rotating around its vertical axis.
 // x is expressed in tile-width units, with the tile spanning -0.5 to 0.5.
 float projectTileX(float x, float cosine, float sine) {
@@ -52,19 +71,23 @@ void main() {
     vec2 uv = clamp(qt_TexCoord0, vec2(0.0), vec2(1.0));
     float p = clamp(progress, 0.0, 1.0);
 
-    // Preserve exact endpoints without sampling the unused texture. Once
-    // the flip is complete, the old wallpaper texture can be released.
+    // Direct Image samplers avoid the extra ShaderEffectSource framebuffer.
+    // Crop their raw textures to match Image.PreserveAspectCrop.
+    vec2 fromUv = cropUv(uv, fromImageSize);
+    vec2 toUv = cropUv(uv, toImageSize);
+
+    // Preserve exact endpoints without sampling the unused texture.
     if (p <= 0.0) {
-        fragColor = texture(fromSource, uv) * qt_Opacity;
+        fragColor = texture(fromSource, fromUv) * qt_Opacity;
         return;
     }
     if (p >= 1.0) {
-        fragColor = texture(toSource, uv) * qt_Opacity;
+        fragColor = texture(toSource, toUv) * qt_Opacity;
         return;
     }
 
-    vec4 oldColor = texture(fromSource, uv);
-    vec4 newColor = texture(toSource, uv);
+    vec4 oldColor = texture(fromSource, fromUv);
+    vec4 newColor = texture(toSource, toUv);
 
     const vec2 grid = vec2(24.0, 14.0);
     vec2 gridPosition = uv * grid;
@@ -120,14 +143,14 @@ void main() {
     vec4 tileColor;
     if (cosine >= 0.0) {
         // Front face: the outgoing wallpaper.
-        vec2 sourceUv = (cell + tileUv) / grid;
-        tileColor = texture(fromSource, clamp(sourceUv, vec2(0.001), vec2(0.999)));
+        vec2 sourceUv = cropUv((cell + tileUv) / grid, fromImageSize);
+        tileColor = texture(fromSource, sourceUv);
     } else {
         // Back face: flip its horizontal texture coordinate so the new
         // wallpaper reads correctly once the card has completed its turn.
         vec2 backUv = vec2(1.0 - tileUv.x, tileUv.y);
-        vec2 sourceUv = (cell + backUv) / grid;
-        tileColor = texture(toSource, clamp(sourceUv, vec2(0.001), vec2(0.999)));
+        vec2 sourceUv = cropUv((cell + backUv) / grid, toImageSize);
+        tileColor = texture(toSource, sourceUv);
     }
 
     // Texture remapping must follow the delayed rotation, not the undelayed
