@@ -27,7 +27,8 @@ Singleton {
     property int spacing: 8
 
     function rotateHue(color, degrees) {
-        return Qt.hsva(((color.hsvHue + degrees) % 360) / 360, color.hsvSaturation, color.hsvValue, color.a);
+        const hue = ((color.hsvHue * 360 + degrees) % 360 + 360) % 360;
+        return Qt.hsva(hue / 360, color.hsvSaturation, color.hsvValue, color.a);
     }
 
     property string wallpaper: ""
