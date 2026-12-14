@@ -130,10 +130,10 @@ void main() {
         tileColor = texture(toSource, clamp(sourceUv, vec2(0.001), vec2(0.999)));
     }
 
-    // Do not remap each tile's texture as soon as its angle becomes nonzero.
-    // That creates hairline seams while the cards still look stationary.
-    // Blend in the per-tile mapping only once the flip is visibly underway.
-    float tileActivation = smoothstep(0.08, 0.30, localProgress);
+    // Texture remapping must follow the delayed rotation, not the undelayed
+    // local clock. Otherwise a tile can draw seams before its own turn starts.
+    // Match activation to the same small-angle window that opens the gaps.
+    float tileActivation = smoothstep(0.04, 0.12, tileProgress);
     tileColor = mix(oldColor, tileColor, tileActivation);
 
     // Simple directional lighting makes the cards read as physical surfaces.
