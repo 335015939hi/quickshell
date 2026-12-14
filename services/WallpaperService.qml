@@ -20,7 +20,7 @@ Singleton {
     property string previousWallpaper: ""
     property int transitionType: 0
     property int transitionId: 0
-    property int transitionDuration: Globals.animationTime * 4
+    property int transitionDuration: Globals.animationTime * 16
     property string wallpaperDirPath: ""
 
     // Transition preferences are persisted as a JSON string because Config
