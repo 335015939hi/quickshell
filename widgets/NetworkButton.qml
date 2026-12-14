@@ -23,11 +23,14 @@ IconButton {
         if (device) {
             result += "Interface: " + device.name + "\n";
         }
-        if (NetworkService.ipv4) {
-            result += "IPv4: " + NetworkService.ipv4 + "\n";
-        }
-        if (NetworkService.ipv6) {
-            result += "IPv6:" + NetworkService.ipv6 + "\n";
+        const connection = NetworkService.primaryConnection;
+        if (connection) {
+            const ipv4 = connection["IP4.ADDRESS[1]"];
+            const ipv6 = connection["IP6.ADDRESS[1]"];
+            if (ipv4)
+                result += "IPv4: " + ipv4 + "\n";
+            if (ipv6)
+                result += "IPv6: " + ipv6 + "\n";
         }
         return result.trim();
     }
