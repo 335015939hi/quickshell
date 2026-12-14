@@ -14,7 +14,7 @@ Singleton {
     property string currentWallpaper: ""
     property string previousWallpaper: ""
 
-    readonly property int transitionCount: 9 //transitions defined in Wallpaper.qml
+    readonly property int transitionCount: 26 // IDs 0-25 are defined in widgets/Wallpaper.qml
     property int transitionType: 0
     property int transitionId: 0
     property int transitionDuration: Globals.animationTime * 4

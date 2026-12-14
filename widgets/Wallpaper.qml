@@ -38,6 +38,9 @@ Rectangle {
         slideTogetherDown.stop();
         slideTogetherUp.stop();
         slideTogetherLeft.stop();
+        zoomThroughAnimation.stop();
+        shaderAnimation.stop();
+        shaderRunning = false;
     }
 
     // Reset both image layers.
@@ -53,6 +56,7 @@ Rectangle {
         incomingImage.opacity = 1;
 
         revealProgress = 1.0;
+        shaderProgress = 0.0;
     }
 
     // Called whenever the service changes its wallpaper.
@@ -60,6 +64,7 @@ Rectangle {
         stopAnimations();
 
         waitingForImage = false;
+        waitingForShader = false;
 
         activeTransition = WallpaperService.transitionType;
 
@@ -127,16 +132,41 @@ Rectangle {
         case 7:
             slideTogetherUp.start();
             break;
-        default:
         case 8:
             slideTogetherDown.start();
             break;
+        case 9:
+            incomingImage.opacity = 0;
+            incomingImage.scale = 0.78;
+            zoomThroughAnimation.start();
+            break;
+        default:
+            if (activeTransition >= 10 && activeTransition < 26) {
+                if (ShaderService.status === ShaderService.Ready) {
+                    startShaderTransition();
+                } else {
+                    waitingForShader = true;
+                    ShaderService.ensureWallpaperTransitions();
+                }
+            } else {
+                finishTransition();
+            }
+            break;
         }
+    }
+
+    function startShaderTransition() {
+        waitingForShader = false;
+        shaderProgress = 0;
+        shaderRunning = true;
+        shaderAnimation.start();
     }
 
     // Remove the outgoing image after the animation.
     function finishTransition() {
         waitingForImage = false;
+        waitingForShader = false;
+        shaderRunning = false;
 
         outgoingSource = "";
 
@@ -159,6 +189,27 @@ Rectangle {
 
         function onTransitionIdChanged() {
             root.changeWallpaper();
+        }
+    }
+
+    property bool waitingForShader: false
+    property bool shaderRunning: false
+    property real shaderProgress: 0
+
+    Connections {
+        target: ShaderService
+
+        function onStatusChanged() {
+            if (!root.waitingForShader)
+                return;
+
+            if (ShaderService.status === ShaderService.Ready) {
+                root.startShaderTransition();
+            } else if (ShaderService.status === ShaderService.Failed) {
+                root.waitingForShader = false;
+                incomingImage.opacity = 0;
+                fadeAnimation.start();
+            }
         }
     }
 
@@ -229,9 +280,94 @@ Rectangle {
         }
     }
 
+    ShaderEffectSource {
+        id: outgoingTexture
+        anchors.fill: parent
+        sourceItem: root.shaderRunning ? outgoingImage : null
+        hideSource: root.shaderRunning
+        live: true
+        visible: false
+    }
+
+    ShaderEffectSource {
+        id: incomingTexture
+        anchors.fill: parent
+        sourceItem: root.shaderRunning ? incomingImage : null
+        hideSource: root.shaderRunning
+        live: true
+        visible: false
+    }
+
+    ShaderEffect {
+        id: transitionShader
+        anchors.fill: parent
+        z: 2
+        visible: root.shaderRunning
+
+        property var fromSource: outgoingTexture
+        property var toSource: incomingTexture
+        property real progress: root.shaderProgress
+        property int effectType: root.activeTransition - 10
+        property vector2d resolution: Qt.vector2d(
+            Math.max(root.width, 1),
+            Math.max(root.height, 1)
+        )
+
+        fragmentShader: ShaderService.compiledUrl
+    }
+
     // ----------------------------------------
     // Animations
     // ----------------------------------------
+
+    ParallelAnimation {
+        id: zoomThroughAnimation
+
+        NumberAnimation {
+            target: outgoingImage
+            property: "scale"
+            to: 1.16
+            duration: root.transitionDuration
+            easing.type: Easing.InOutCubic
+        }
+
+        NumberAnimation {
+            target: outgoingImage
+            property: "opacity"
+            to: 0
+            duration: root.transitionDuration
+            easing.type: Easing.InOutCubic
+        }
+
+        NumberAnimation {
+            target: incomingImage
+            property: "scale"
+            to: 1
+            duration: root.transitionDuration
+            easing.type: Easing.OutCubic
+        }
+
+        NumberAnimation {
+            target: incomingImage
+            property: "opacity"
+            to: 1
+            duration: root.transitionDuration
+            easing.type: Easing.OutCubic
+        }
+
+        onFinished: root.finishTransition()
+    }
+
+    NumberAnimation {
+        id: shaderAnimation
+        target: root
+        property: "shaderProgress"
+        from: 0
+        to: 1
+        duration: root.transitionDuration
+        easing.type: Easing.InOutCubic
+        onFinished: root.finishTransition()
+    }
 
     // 0: Fade
     NumberAnimation {
