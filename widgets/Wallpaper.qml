@@ -329,24 +329,6 @@ Rectangle {
         }
     }
 
-    ShaderEffectSource {
-        id: outgoingTexture
-        anchors.fill: parent
-        sourceItem: root.shaderRunning && !root.shaderFrozen ? outgoingImage : null
-        hideSource: root.shaderRunning
-        live: !root.shaderFrozen
-        visible: false
-    }
-
-    ShaderEffectSource {
-        id: incomingTexture
-        anchors.fill: parent
-        sourceItem: root.shaderRunning ? incomingImage : null
-        hideSource: root.shaderRunning
-        live: !root.shaderFrozen
-        visible: false
-    }
-
     Loader {
         id: transitionShaderLoader
 
@@ -358,10 +340,14 @@ Rectangle {
             ShaderEffect {
                 anchors.fill: parent
 
-                property var fromSource: outgoingTexture
-                property var toSource: incomingTexture
+                // Sample Image textures directly. Their QML opacity is not
+                // baked into the sampler, and no intermediate FBO is involved.
+                property var fromSource: outgoingImage
+                property var toSource: incomingImage
                 property real progress: root.shaderProgress
                 property vector2d resolution: Qt.vector2d(Math.max(root.width, 1), Math.max(root.height, 1))
+                property vector2d fromImageSize: Qt.vector2d(Math.max(outgoingImage.implicitWidth, 1), Math.max(outgoingImage.implicitHeight, 1))
+                property vector2d toImageSize: Qt.vector2d(Math.max(incomingImage.implicitWidth, 1), Math.max(incomingImage.implicitHeight, 1))
 
                 property color matugenPrimary: Matugen.primary
                 property color matugenSecondary: Matugen.secondary
