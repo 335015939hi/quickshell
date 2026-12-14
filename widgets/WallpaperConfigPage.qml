@@ -37,6 +37,20 @@ PageView {
                 }
             }
 
+            Rows.Input {
+                Layout.fillWidth: true
+                label: "Shuffle interval (seconds, 0 = off)"
+                text: WallpaperService.shuffleIntervalSeconds + ""
+                onAccepted: {
+                    const seconds = Number(text);
+                    if (!Number.isSafeInteger(seconds) || seconds < 0 || seconds > 86400) {
+                        text = WallpaperService.shuffleIntervalSeconds + "";
+                        return;
+                    }
+                    WallpaperService.shuffleIntervalSeconds = seconds;
+                }
+            }
+
             Rows.Header {
                 text: "Transitions"
             }

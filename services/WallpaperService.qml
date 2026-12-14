@@ -22,6 +22,7 @@ Singleton {
     property int transitionId: 0
     property int transitionDuration: Globals.animationTime * 16
     property string wallpaperDirPath: ""
+    property int shuffleIntervalSeconds: 0
     property var _wallpaperList: []
     property string wallpaperScanError: ""
 
@@ -122,6 +123,14 @@ Singleton {
         }
     }
 
+    Timer {
+        id: wallpaperShuffleTimer
+        interval: root.shuffleIntervalSeconds * 1000
+        repeat: true
+        running: root._initialized && root.shuffleIntervalSeconds > 0 && root._wallpaperList.length > 1
+        onTriggered: root.shuffleWallpaper()
+    }
+
     Process {
         id: wallpaperScanner
         command: ["find", "-L", root.wallpaperDirPath, "-maxdepth", "1", "-type", "f"]
@@ -164,6 +173,8 @@ Singleton {
             root.chooseTransition();
             root.transitionId += 1;
             deleteStalePaper.restart();
+            if (root.shuffleIntervalSeconds > 0 && root._wallpaperList.length > 1)
+                wallpaperShuffleTimer.restart();
         }
         root._lastWallpaper = root.currentWallpaper;
         Config.write("wallpaper-current", root.currentWallpaper);
@@ -174,6 +185,15 @@ Singleton {
         Config.write("wallpaper-directory", root.wallpaperDirPath);
         if (root._initialized)
             root._scanWallpapers();
+    }
+
+    onShuffleIntervalSecondsChanged: {
+        if (!root._initialized)
+            return;
+
+        Config.write("wallpaper-shuffle-interval-seconds", root.shuffleIntervalSeconds);
+        if (root.shuffleIntervalSeconds > 0 && root._wallpaperList.length > 1)
+            wallpaperShuffleTimer.restart();
     }
 
     Component.onCompleted: {
@@ -196,6 +216,10 @@ Singleton {
 
         x = Config.read("wallpaper-directory");
         root.wallpaperDirPath = x === undefined ? (Quickshell.env("HOME") || "") + "/Pictures/wallpapers" : x;
+
+        x = Config.read("wallpaper-shuffle-interval-seconds");
+        if (Number.isSafeInteger(x) && x >= 0 && x <= 86400)
+            root.shuffleIntervalSeconds = x;
 
         root._initialized = true;
         root._scanWallpapers();
@@ -228,6 +252,15 @@ Singleton {
 
     function setWallpaper(path: string): void {
         root.currentWallpaper = path;
+    }
+
+    function shuffleWallpaper(): void {
+        const candidates = root._wallpaperList.filter(path => path !== root.currentWallpaper);
+        if (candidates.length === 0)
+            return;
+
+        const index = Math.floor(Math.random() * candidates.length);
+        root.setWallpaper(candidates[index]);
     }
 
     // IPC
