@@ -21,7 +21,7 @@ float smootherstep01(float x) {
 
 float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
+    p += dot(p, p + vec2(45.32));
     return fract(p.x * p.y);
 }
 float noise21(vec2 p) {
@@ -39,7 +39,7 @@ float fbm(vec2 p) {
     float amplitude = 0.5;
     for (int i = 0; i < 4; ++i) {
         value += noise21(p) * amplitude;
-        p = p * 2.03 + 17.1;
+        p = p * 2.03 + vec2(17.1);
         amplitude *= 0.5;
     }
     return value;
@@ -84,17 +84,17 @@ void main() {
     for (int y = -2; y <= 2; ++y) {
         for (int x = -2; x <= 2; ++x) {
             vec2 cell = baseCell + vec2(float(x), float(y));
-            vec2 sourceUv = (cell + 0.5) / grid;
+            vec2 sourceUv = (cell + vec2(0.5)) / grid;
             if (sourceUv.x < 0.0 || sourceUv.y < 0.0
                 || sourceUv.x > 1.0 || sourceUv.y > 1.0)
                 continue;
 
             float seed = hash21(cell);
             vec2 randomVector = vec2(
-                hash21(cell + 13.7),
-                hash21(cell + 41.3)
+                hash21(cell + vec2(13.7)),
+                hash21(cell + vec2(41.3))
             ) - 0.5;
-            vec2 radial = (sourceUv - 0.5) * vec2(aspect, 1.0);
+            vec2 radial = (sourceUv - vec2(0.5)) * vec2(aspect, 1.0);
             vec2 outward = normalize(radial + randomVector * 0.55
                 + vec2(0.0001, 0.0));
             vec2 tangent = vec2(-outward.y, outward.x);
