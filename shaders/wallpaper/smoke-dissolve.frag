@@ -21,7 +21,7 @@ float smootherstep01(float x) {
 
 float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
+    p += dot(p, p + vec2(45.32));
     return fract(p.x * p.y);
 }
 float noise21(vec2 p) {
@@ -39,7 +39,7 @@ float fbm(vec2 p) {
     float amplitude = 0.5;
     for (int i = 0; i < 4; ++i) {
         value += noise21(p) * amplitude;
-        p = p * 2.03 + 17.1;
+        p = p * 2.03 + vec2(17.1);
         amplitude *= 0.5;
     }
     return value;
