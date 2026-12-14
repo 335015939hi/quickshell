@@ -1,4 +1,5 @@
 import QtQuick
+import qs
 import qs.services
 
 Rectangle {
@@ -141,7 +142,7 @@ Rectangle {
             zoomThroughAnimation.start();
             break;
         default:
-            if (activeTransition >= 10 && activeTransition < 26) {
+            if (activeTransition >= 10 && activeTransition < 35) {
                 if (ShaderService.status === ShaderService.ready) {
                     startShaderTransition();
                 } else {
@@ -317,6 +318,12 @@ Rectangle {
                     Math.max(root.width, 1),
                     Math.max(root.height, 1)
                 )
+
+                property color matugenPrimary: Matugen.primary
+                property color matugenSecondary: Matugen.secondary
+                property color matugenTertiary: Matugen.tertiary
+                property color matugenSurface: Matugen.surface_container
+                property color matugenOnSurface: Matugen.on_surface
 
                 fragmentShader: ShaderService.compiledUrl
             }
