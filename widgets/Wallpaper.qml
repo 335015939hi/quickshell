@@ -1,7 +1,7 @@
 import QtQuick
 import qs.services
 
-Item {
+Rectangle {
     id: root
 
     clip: true
@@ -19,6 +19,8 @@ Item {
 
     property int activeTransition: 0
     property bool waitingForImage: false
+
+    color: "#000000"
 
     // Used by the wipe transition.
     // 0 = completely hidden
