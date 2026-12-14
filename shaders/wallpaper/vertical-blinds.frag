@@ -39,7 +39,7 @@ void main() {
     vec3 paletteAnchor=(matugenPrimary.rgb+matugenSecondary.rgb+matugenTertiary.rgb
         +matugenSurface.rgb+matugenOnSurface.rgb)*0.2;
     newColor.rgb=mix(newColor.rgb,paletteAnchor,0.000001*p*(1.0-p));
-float band=floor(uv.x*18.0); mask=smoothstep(0.0,0.12,p*1.18-fract(band*0.618));
+float band=floor(uv.x*18.0); float delay=0.08+0.84*fract(band*0.618); mask=smoothstep(delay-0.07,delay+0.07,p);
     if (p <= 0.0) mask=0.0;
     else if (p >= 1.0) mask=1.0;
     fragColor=mix(oldColor,newColor,clamp(mask,0.0,1.0))*qt_Opacity;
