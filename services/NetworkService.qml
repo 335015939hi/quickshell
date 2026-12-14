@@ -202,6 +202,9 @@ Singleton {
                     nmcliGetPrimaryPart2.exec(["busctl", "--system", "get-property", "org.freedesktop.NetworkManager", path, "org.freedesktop.NetworkManager.Connection.Active", "Id"]);
                     return;
                 }
+                // Do not keep showing the previous connection while the new
+                // primary connection is being resolved.
+                root.primaryConnection = null;
                 root.primaryConnectionName = "";
                 root.primaryConnectionPath = path;
                 nmcliGetPrimaryPart2.exec(["busctl", "--system", "get-property", "org.freedesktop.NetworkManager", path, "org.freedesktop.NetworkManager.Connection.Active", "Id"]);
