@@ -42,6 +42,8 @@ Rectangle {
         slideTogetherLeft.stop();
         zoomThroughAnimation.stop();
         shaderAnimation.stop();
+        shaderWarmupTimer.stop();
+        shaderFrozen = false;
         shaderRunning = false;
     }
 
@@ -98,8 +100,19 @@ Rectangle {
     function startTransition() {
         if (!waitingForImage)
             return;
-        waitingForImage = false;
 
+        // Do not start until both direct Image samplers have valid textures.
+        if (shaderTransitionSelected && outgoingSource !== "" &&
+            outgoingImage.status !== Image.Ready) {
+            if (outgoingImage.status === Image.Error) {
+                waitingForImage = false;
+                incomingImage.opacity = 0;
+                fadeAnimation.start();
+            }
+            return;
+        }
+
+        waitingForImage = false;
         WallpaperService.logTransition(activeTransition);
 
         //switch (-1) {
@@ -165,16 +178,36 @@ Rectangle {
     function startShaderTransition() {
         waitingForShader = false;
         shaderProgress = 0;
-        // ShaderEffectSource renders its sourceItem as an opaque root item,
-        // so it remains usable while hidden in the normal scene.
+        shaderFrozen = false;
+
+        // Direct Image samplers ignore the Image item's opacity, so hide the
+        // source items without changing the pixels available to the shader.
+        outgoingImage.opacity = 0;
+
+        // Activate the effect at its exact first-frame state before advancing
+        // progress. The warm-up allows the ShaderEffect to bind both textures.
         shaderRunning = true;
-        shaderAnimation.start();
+        shaderWarmupTimer.start();
     }
 
-    // Remove the outgoing image after the animation.
+    function completeShaderTransition() {
+        if (!shaderRunning)
+            return;
+
+        // Progress 1 samples only the destination Image. Keep the ShaderEffect
+        // on screen rather than switching back to the ordinary Image renderer.
+        shaderProgress = 1.0;
+        shaderFrozen = true;
+        outgoingImage.opacity = 0;
+        outgoingSource = "";
+    }
+
+    // Remove the outgoing image after the animation and its visual handoff.
     function finishTransition() {
         waitingForImage = false;
         waitingForShader = false;
+        shaderWarmupTimer.stop();
+        shaderFrozen = false;
         shaderRunning = false;
 
         outgoingSource = "";
@@ -203,6 +236,7 @@ Rectangle {
 
     property bool waitingForShader: false
     property bool shaderRunning: false
+    property bool shaderFrozen: false
     property real shaderProgress: 0
 
     Connections {
@@ -241,6 +275,13 @@ Rectangle {
         sourceSize: WallpaperService.maxWallpaperSourceSize
 
         visible: root.outgoingSource !== ""
+
+        onStatusChanged: {
+            if (!root.waitingForImage || !root.shaderTransitionSelected)
+                return;
+            if (status === Image.Ready || status === Image.Error)
+                root.startTransition();
+        }
 
         z: 0
     }
@@ -289,24 +330,6 @@ Rectangle {
         }
     }
 
-    ShaderEffectSource {
-        id: outgoingTexture
-        anchors.fill: parent
-        sourceItem: root.shaderRunning ? outgoingImage : null
-        hideSource: root.shaderRunning
-        live: true
-        visible: false
-    }
-
-    ShaderEffectSource {
-        id: incomingTexture
-        anchors.fill: parent
-        sourceItem: root.shaderRunning ? incomingImage : null
-        hideSource: root.shaderRunning
-        live: true
-        visible: false
-    }
-
     Loader {
         id: transitionShaderLoader
 
@@ -318,10 +341,18 @@ Rectangle {
             ShaderEffect {
                 anchors.fill: parent
 
-                property var fromSource: outgoingTexture
-                property var toSource: incomingTexture
+                // Image samplers expose the source texture independent of
+                // the Image item's opacity. After completion, keep a valid
+                // sampler bound even though the outgoing source is released.
+                property var fromSource: root.shaderFrozen ? incomingImage : outgoingImage
+                property var toSource: incomingImage
                 property real progress: root.shaderProgress
                 property vector2d resolution: Qt.vector2d(Math.max(root.width, 1), Math.max(root.height, 1))
+                property vector2d fromImageSize: Qt.vector2d(
+                    Math.max(root.shaderFrozen ? incomingImage.implicitWidth : outgoingImage.implicitWidth, 1),
+                    Math.max(root.shaderFrozen ? incomingImage.implicitHeight : outgoingImage.implicitHeight, 1)
+                )
+                property vector2d toImageSize: Qt.vector2d(Math.max(incomingImage.implicitWidth, 1), Math.max(incomingImage.implicitHeight, 1))
 
                 property color matugenPrimary: Matugen.primary
                 property color matugenSecondary: Matugen.secondary
@@ -383,8 +414,21 @@ Rectangle {
         from: 0
         to: 1
         duration: root.transitionDuration
-        easing.type: Easing.InOutCubic
-        onFinished: root.finishTransition()
+        // Each tile already uses smootherstep. A second global easing curve
+        // compounds the slow start and leaves early tile seams hanging onscreen.
+        onFinished: root.completeShaderTransition()
+    }
+
+    // Give the ShaderEffect one frame to initialize at progress 0 before
+    // the actual animation starts.
+    Timer {
+        id: shaderWarmupTimer
+        interval: 50
+        repeat: false
+        onTriggered: {
+            if (root.shaderRunning && !root.shaderFrozen)
+                shaderAnimation.start();
+        }
     }
 
     // 0: Fade
