@@ -6,10 +6,10 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property int Idle: 0
-    readonly property int Compiling: 1
-    readonly property int Ready: 2
-    readonly property int Failed: 3
+    readonly property int idle: 0
+    readonly property int compiling: 1
+    readonly property int ready: 2
+    readonly property int failed: 3
 
     property int status: Idle
     property string errorString: ""
@@ -22,11 +22,11 @@ Singleton {
     signal compilationFinished(bool success)
 
     function ensureWallpaperTransitions() {
-        if (status === Compiling || status === Ready)
+        if (status === compiling || status === Ready)
             return;
 
         errorString = "";
-        status = Compiling;
+        status = compiling;
         compileProcess.command = [
             "/bin/sh",
             "-c",

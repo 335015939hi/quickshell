@@ -142,7 +142,7 @@ Rectangle {
             break;
         default:
             if (activeTransition >= 10 && activeTransition < 26) {
-                if (ShaderService.status === ShaderService.Ready) {
+                if (ShaderService.status === ShaderService.ready) {
                     startShaderTransition();
                 } else {
                     waitingForShader = true;
@@ -203,9 +203,9 @@ Rectangle {
             if (!root.waitingForShader)
                 return;
 
-            if (ShaderService.status === ShaderService.Ready) {
+            if (ShaderService.status === ShaderService.ready) {
                 root.startShaderTransition();
-            } else if (ShaderService.status === ShaderService.Failed) {
+            } else if (ShaderService.status === ShaderService.failed) {
                 root.waitingForShader = false;
                 incomingImage.opacity = 0;
                 fadeAnimation.start();
