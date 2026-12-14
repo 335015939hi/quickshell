@@ -8,8 +8,6 @@ layout(std140, binding = 0) uniform buf {
     float qt_Opacity;
     float progress;
     vec2 resolution;
-    vec2 fromImageSize;
-    vec2 toImageSize;
     vec4 matugenPrimary;
     vec4 matugenSecondary;
     vec4 matugenTertiary;
@@ -34,23 +32,6 @@ float smootherstep01(float x) {
     return x * x * x * (x * (x * 6.0 - 15.0) + 10.0);
 }
 
-// Reproduce Image.PreserveAspectCrop for direct Image texture samplers.
-// Image samplers expose the original texture and do not apply the QML fillMode.
-vec2 cropUv(vec2 uv, vec2 imageSize) {
-    float viewportAspect = resolution.x / max(resolution.y, 1.0);
-    float imageAspect = imageSize.x / max(imageSize.y, 1.0);
-
-    if (imageAspect > viewportAspect) {
-        float visibleWidth = viewportAspect / imageAspect;
-        uv.x = 0.5 + (uv.x - 0.5) * visibleWidth;
-    } else {
-        float visibleHeight = imageAspect / viewportAspect;
-        uv.y = 0.5 + (uv.y - 0.5) * visibleHeight;
-    }
-
-    return clamp(uv, vec2(0.001), vec2(0.999));
-}
-
 // Perspective projection of a point on a tile rotating around its vertical axis.
 // x is expressed in tile-width units, with the tile spanning -0.5 to 0.5.
 float projectTileX(float x, float cosine, float sine) {
@@ -71,23 +52,19 @@ void main() {
     vec2 uv = clamp(qt_TexCoord0, vec2(0.0), vec2(1.0));
     float p = clamp(progress, 0.0, 1.0);
 
-    // Direct Image samplers avoid the extra ShaderEffectSource framebuffer.
-    // Crop their raw textures to match Image.PreserveAspectCrop.
-    vec2 fromUv = cropUv(uv, fromImageSize);
-    vec2 toUv = cropUv(uv, toImageSize);
+    vec4 oldColor = texture(fromSource, uv);
+    vec4 newColor = texture(toSource, uv);
 
-    // Preserve exact endpoints without sampling the unused texture.
+    // Preserve exact endpoints. At the beginning every card is flat with its
+    // old image on the front; at the end every back face is flat and aligned.
     if (p <= 0.0) {
-        fragColor = texture(fromSource, fromUv) * qt_Opacity;
+        fragColor = oldColor * qt_Opacity;
         return;
     }
     if (p >= 1.0) {
-        fragColor = texture(toSource, toUv) * qt_Opacity;
+        fragColor = newColor * qt_Opacity;
         return;
     }
-
-    vec4 oldColor = texture(fromSource, fromUv);
-    vec4 newColor = texture(toSource, toUv);
 
     const vec2 grid = vec2(24.0, 14.0);
     vec2 gridPosition = uv * grid;
@@ -95,26 +72,17 @@ void main() {
     vec2 screenLocal = gridPosition - cell - vec2(0.5);
 
     float seed = hash21(cell);
-    // Start tiles across a compact window. A short flat threshold keeps
-    // sub-pixel texture remapping from drawing hairline seams before a tile
-    // has moved enough to read as an actual flip.
-    float delay = seed * 0.20;
-    float localProgress = clamp(
-        (p - delay) / max(1.0 - delay, 0.001),
-        0.0, 1.0
-    );
-    const float startThreshold = 0.04;
+    float delay = seed * 0.58;
     float tileProgress = smootherstep01(
-        (localProgress - startThreshold) / (1.0 - startThreshold)
+        (p - delay) / max(1.0 - delay, 0.001)
     );
+
     // Tiles rotate in both directions and finish at a half-turn, exposing
     // their new-wallpaper backside.
     float direction = seed < 0.5 ? -1.0 : 1.0;
     float angle = direction * PI * tileProgress;
     float cosine = cos(angle);
     float sine = sin(angle);
-    // Use the actual projected rotation to drive coverage and lighting.
-    float rotationAmount = abs(sine);
 
     // Find the projected left and right edges of this rotating tile.
     float projectedLeft = projectTileX(-0.5, cosine, sine);
@@ -122,17 +90,12 @@ void main() {
     float edgeMin = min(projectedLeft, projectedRight);
     float edgeMax = max(projectedLeft, projectedRight);
 
-    // Antialias the projected edges, but do not expose the destination
-    // between tiles while they are still flat. Fade the geometric coverage
-    // in with the rotation so stationary/delayed tiles remain seamless.
+    // Small antialiasing at the projected card edges lets the new wallpaper
+    // show through the gaps as the tiles turn edge-on.
     const float edgeAA = 0.012;
-    float projectedCoverage =
+    float cardCoverage =
         smoothstep(edgeMin - edgeAA, edgeMin + edgeAA, screenLocal.x)
         * (1.0 - smoothstep(edgeMax - edgeAA, edgeMax + edgeAA, screenLocal.x));
-    // Suppress sub-pixel gaps during the first few degrees of rotation.
-    // They otherwise appear as a stationary grid before the cards visibly move.
-    float coverageFade = smoothstep(0.14, 0.34, rotationAmount);
-    float cardCoverage = mix(1.0, projectedCoverage, coverageFade);
 
     float tileX = clamp(
         unprojectTileX(screenLocal.x, cosine, sine),
@@ -143,27 +106,55 @@ void main() {
     vec4 tileColor;
     if (cosine >= 0.0) {
         // Front face: the outgoing wallpaper.
-        vec2 sourceUv = cropUv((cell + tileUv) / grid, fromImageSize);
-        tileColor = texture(fromSource, sourceUv);
+        vec2 sourceUv = (cell + tileUv) / grid;
+        tileColor = texture(fromSource, clamp(sourceUv, vec2(0.001), vec2(0.999)));
     } else {
         // Back face: flip its horizontal texture coordinate so the new
         // wallpaper reads correctly once the card has completed its turn.
         vec2 backUv = vec2(1.0 - tileUv.x, tileUv.y);
-        vec2 sourceUv = cropUv((cell + backUv) / grid, toImageSize);
-        tileColor = texture(toSource, sourceUv);
+        vec2 sourceUv = (cell + backUv) / grid;
+        tileColor = texture(toSource, clamp(sourceUv, vec2(0.001), vec2(0.999)));
     }
 
-    // Texture remapping must follow the delayed rotation, not the undelayed
-    // local clock. Otherwise a tile can draw seams before its own turn starts.
-    // Match activation to the same small-angle window that opens the gaps.
-    float tileActivation = smoothstep(0.04, 0.12, tileProgress);
-    tileColor = mix(oldColor, tileColor, tileActivation);
+    // Simple directional lighting makes the cards read as physical surfaces.
+    vec3 normal = vec3(sine, 0.0, cosine);
+    if (cosine < 0.0)
+        normal = -normal;
+    vec3 lightDirection = normalize(vec3(-0.38, 0.48, 0.80));
+    float diffuse = max(dot(normal, lightDirection), 0.0);
+    float lighting = 0.76 + 0.24 * diffuse;
 
-    // Keep source colors unchanged. The perspective distortion, back-face
-    // sampling and exposed destination gaps provide the 3D cue; per-face
-    // lighting and edge shadows alter the wallpaper's overall exposure and
-    // cause a visible dark-to-light pulse over the course of the transition.
+    // Slightly darken the card edges and show a narrow edge highlight while
+    // the tiles are close to edge-on.
+    float tileEdge = max(
+        smoothstep(0.40, 0.50, abs(tileX)),
+        smoothstep(0.43, 0.50, abs(screenLocal.y))
+    );
+    float rotationAmount = sin(PI * tileProgress);
+    tileColor.rgb *= 1.0 - tileEdge * rotationAmount * 0.12;
+
+    float edgeOn = pow(1.0 - abs(cosine), 10.0);
+    tileColor.rgb = mix(
+        tileColor.rgb,
+        matugenOnSurface.rgb,
+        edgeOn * rotationAmount * 0.16
+    );
+    tileColor.rgb *= lighting;
+
+    // The destination wallpaper is the layer behind the rotating cards.
     vec3 color = mix(newColor.rgb, tileColor.rgb, cardCoverage);
+
+    // A soft moving shadow gives the gaps a little depth without leaving
+    // dark seams once the cards have settled.
+    float distanceToEdge = min(
+        abs(screenLocal.x - edgeMin),
+        abs(screenLocal.x - edgeMax)
+    );
+    float edgeShadow = exp(-distanceToEdge * 55.0)
+        * (1.0 - cardCoverage)
+        * rotationAmount
+        * 0.18;
+    color *= 1.0 - edgeShadow;
 
     fragColor = vec4(color, mix(newColor.a, tileColor.a, cardCoverage))
         * qt_Opacity;
