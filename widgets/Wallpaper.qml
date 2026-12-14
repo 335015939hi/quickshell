@@ -20,21 +20,8 @@ Rectangle {
 
     property int activeTransition: 0
     property bool waitingForImage: false
-    readonly property bool shaderTransitionSelected: activeTransition >= 10
-        && activeTransition < 10 + ShaderService.shaderNames.length
-
-    readonly property var transitionNames: [
-        "crossfade",
-        "slide-horizontal",
-        "slide-vertical",
-        "zoom",
-        "wipe-left-to-right",
-        "slide-together-right",
-        "slide-together-left",
-        "slide-together-up",
-        "slide-together-down",
-        "zoom-through"
-    ].concat(ShaderService.shaderNames)
+    readonly property bool shaderTransitionSelected:
+        WallpaperService.isShaderTransition(activeTransition)
 
     color: "#000000"
 
@@ -114,7 +101,7 @@ Rectangle {
             return;
         waitingForImage = false;
 
-        WallpaperService.logTransition(transitionNames[activeTransition] || ("unknown-" + activeTransition));
+        WallpaperService.logTransition(activeTransition);
 
         //switch (-1) {
         switch (activeTransition) {
@@ -163,7 +150,10 @@ Rectangle {
             break;
         default:
             if (shaderTransitionSelected) {
-                if (ShaderService.ensureTransition(activeTransition - 10)) {
+                const shaderKey = WallpaperService.shaderKeyForTransition(activeTransition);
+                if (ShaderService.ensureCompiled(
+                        shaderKey,
+                        WallpaperService.shaderSourceForTransition(activeTransition))) {
                     startShaderTransition();
                 } else {
                     waitingForShader = true;
@@ -221,8 +211,9 @@ Rectangle {
     Connections {
         target: ShaderService
 
-        function onCompilationFinished(effectId, success) {
-            if (!root.waitingForShader || effectId !== root.activeTransition - 10)
+        function onCompilationFinished(shaderKey, success) {
+            if (!root.waitingForShader
+                    || shaderKey !== WallpaperService.shaderKeyForTransition(root.activeTransition))
                 return;
 
             if (success) {
@@ -325,7 +316,8 @@ Rectangle {
 
         anchors.fill: parent
         z: 2
-        active: root.shaderRunning && !!ShaderService.compiledShaders[ShaderService.shaderNames[root.activeTransition - 10]]
+        active: root.shaderRunning
+            && !!ShaderService.compiledShaders[WallpaperService.shaderKeyForTransition(root.activeTransition)]
 
         sourceComponent: Component {
             ShaderEffect {
@@ -345,7 +337,9 @@ Rectangle {
                 property color matugenSurface: Matugen.surface_container
                 property color matugenOnSurface: Matugen.on_surface
 
-                fragmentShader: ShaderService.compiledShaders[ShaderService.shaderNames[root.activeTransition - 10]]
+                fragmentShader: ShaderService.compiledShaders[
+                    WallpaperService.shaderKeyForTransition(root.activeTransition)
+                ]
             }
         }
     }
