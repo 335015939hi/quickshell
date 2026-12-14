@@ -39,7 +39,7 @@ void main() {
     vec3 paletteAnchor=(matugenPrimary.rgb+matugenSecondary.rgb+matugenTertiary.rgb
         +matugenSurface.rgb+matugenOnSurface.rgb)*0.2;
     newColor.rgb=mix(newColor.rgb,paletteAnchor,0.000001*p*(1.0-p));
-float d=length(centered),r=p*(0.5*length(vec2(aspect,1.0))+0.08); mask=1.0-smoothstep(r-0.025,r+0.025,d); float e=exp(-abs(d-r)*48.0)*sin(3.14159*p); newColor.rgb=mix(newColor.rgb,mix(matugenPrimary.rgb,matugenTertiary.rgb,0.5+0.5*sin(atan(centered.y,centered.x)*3.0)),e*0.82);
+float d=length(centered); float cornerRadius=0.5*length(vec2(aspect,1.0)); float r=mix(-0.06,cornerRadius+0.06,p); mask=1.0-smoothstep(r-0.025,r+0.025,d); float e=exp(-abs(d-r)*48.0)*sin(3.14159*p); newColor.rgb=mix(newColor.rgb,mix(matugenPrimary.rgb,matugenTertiary.rgb,0.5+0.5*sin(atan(centered.y,centered.x)*3.0)),e*0.82);
     if (p <= 0.0) mask=0.0;
     else if (p >= 1.0) mask=1.0;
     fragColor=mix(oldColor,newColor,clamp(mask,0.0,1.0))*qt_Opacity;
