@@ -195,10 +195,11 @@ Rectangle {
         if (!shaderRunning || shaderHandoff)
             return;
 
-        // Hold the exact destination frame while the shader layer is blended
-        // into the regular Image item. This avoids a one-frame brightness pop
-        // when the shader-captured texture is replaced by direct image output.
+        // Put the final wallpaper underneath the shader before fading the
+        // shader away. The old image must not remain visible during the handoff.
         shaderProgress = 1.0;
+        outgoingImage.opacity = 0;
+        incomingImage.opacity = 1;
         shaderHandoff = true;
         shaderHandoffProgress = 0;
         shaderHandoffAnimation.start();
@@ -429,7 +430,8 @@ Rectangle {
         from: 0
         to: 1
         duration: root.transitionDuration
-        easing.type: Easing.InOutCubic
+        // Each tile already uses smootherstep. A second global easing curve
+        // compounds the slow start and leaves early tile seams hanging onscreen.
         onFinished: root.beginShaderHandoff()
     }
 
@@ -445,29 +447,16 @@ Rectangle {
         }
     }
 
-    // Crossfade from the shader's exact destination frame to the ordinary
-    // incoming Image. The image is unhidden behind the shader during this.
-    ParallelAnimation {
+    // Fade only the shader layer. The destination Image is already fully
+    // visible underneath it, so the outgoing wallpaper cannot leak through.
+    NumberAnimation {
         id: shaderHandoffAnimation
-
-        NumberAnimation {
-            target: root
-            property: "shaderHandoffProgress"
-            from: 0
-            to: 1
-            duration: 160
-            easing.type: Easing.OutCubic
-        }
-
-        NumberAnimation {
-            target: incomingImage
-            property: "opacity"
-            from: 0
-            to: 1
-            duration: 160
-            easing.type: Easing.OutCubic
-        }
-
+        target: root
+        property: "shaderHandoffProgress"
+        from: 0
+        to: 1
+        duration: 160
+        easing.type: Easing.OutCubic
         onFinished: root.finishTransition()
     }
 
