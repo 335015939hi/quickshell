@@ -142,12 +142,11 @@ Rectangle {
             zoomThroughAnimation.start();
             break;
         default:
-            if (activeTransition >= 10 && activeTransition < 35) {
-                if (ShaderService.status === ShaderService.ready) {
+            if (activeTransition >= 10 && activeTransition < 53) {
+                if (ShaderService.ensureTransition(activeTransition - 10)) {
                     startShaderTransition();
                 } else {
                     waitingForShader = true;
-                    ShaderService.ensureWallpaperTransitions();
                 }
             } else {
                 finishTransition();
@@ -204,12 +203,15 @@ Rectangle {
             if (!root.waitingForShader)
                 return;
 
+            if (ShaderService.activeEffect !== root.activeTransition - 10)
+                return;
+
             if (ShaderService.status === ShaderService.ready) {
                 root.startShaderTransition();
             } else if (ShaderService.status === ShaderService.failed) {
                 root.waitingForShader = false;
-                incomingImage.opacity = 0;
-                fadeAnimation.start();
+                root.incomingImage.opacity = 0;
+                root.fadeAnimation.start();
             }
         }
     }
@@ -313,7 +315,6 @@ Rectangle {
                 property var fromSource: outgoingTexture
                 property var toSource: incomingTexture
                 property real progress: root.shaderProgress
-                property int effectType: root.activeTransition - 10
                 property vector2d resolution: Qt.vector2d(
                     Math.max(root.width, 1),
                     Math.max(root.height, 1)
