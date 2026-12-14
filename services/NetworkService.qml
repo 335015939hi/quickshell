@@ -67,6 +67,8 @@ Singleton {
     }
 
     property int refreshStage: 0
+    property bool refreshPending: false
+
     function clearState() {
         root.primaryConnectionPath = "";
         root.primaryConnectionName = "";
@@ -74,8 +76,18 @@ Singleton {
         root.nmcliConnectionsListTemp = [];
         root.nmcliConnectionsList = [];
     }
-    function refresh() {
+
+    // External refresh requests may arrive while the staged nmcli/busctl
+    // sequence is running. Remember them and run one more refresh when the
+    // current sequence finishes instead of silently dropping the update.
+    function refresh(internalStep) {
+        if (!internalStep && root.refreshStage !== 0) {
+            root.refreshPending = true;
+            return;
+        }
+
         if (root.refreshStage == 0) {
+            root.refreshPending = false;
             root.refreshStage = 1;
             nmcliGetPrimaryPart1.running = true;
         } else if (root.refreshStage == 2) {
@@ -84,6 +96,11 @@ Singleton {
         } else if (root.refreshStage >= 4) {
             root.refreshStage = 0;
             root.refreshFinished();
+
+            if (root.refreshPending) {
+                root.refreshPending = false;
+                refreshRateLimit.restart();
+            }
         }
     }
     signal refreshFinished
@@ -118,7 +135,7 @@ Singleton {
                 } else {
                     root.nmcliConnectionsList = [];
                     root.refreshStage = 4;
-                    root.refresh();
+                    root.refresh(true);
                 }
             }
         }
@@ -154,7 +171,7 @@ Singleton {
                 } else {
                     root.nmcliConnectionsList = root.nmcliConnectionsListTemp;
                     root.refreshStage = 4;
-                    root.refresh();
+                    root.refresh(true);
                 }
             }
         }
@@ -175,7 +192,7 @@ Singleton {
                     root.primaryConnectionName = "";
                     root.primaryConnection = null;
                     root.refreshStage = 2;
-                    root.refresh();
+                    root.refresh(true);
 
                     return;
                 }
@@ -201,7 +218,7 @@ Singleton {
                 if (!output.startsWith("s ")) {
                     root.primaryConnectionName = "";
                     root.refreshStage = 2;
-                    root.refresh();
+                    root.refresh(true);
                     return;
                 }
                 try {
