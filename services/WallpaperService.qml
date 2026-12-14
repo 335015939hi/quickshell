@@ -150,7 +150,7 @@ Singleton {
     function shaderKeyForTransition(transitionId: int): string {
         if (!root.isShaderTransition(transitionId))
             return "";
-        return "wallpaper/" + root.transitionNames[transitionId];
+        return "wallpaper-" + root.transitionNames[transitionId];
     }
 
     function shaderSourceForTransition(transitionId: int): string {
