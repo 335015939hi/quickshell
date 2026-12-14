@@ -84,7 +84,7 @@ MouseArea {
 
         RowLayout {
             IconButton {
-                visible: !CaffeineService.enabled
+                visible: !IdleService.caffeineEnabled
                 icon: "system-suspend-symbolic"
                 iconSize: 40
                 command: MiscConfig.sleepCmd
