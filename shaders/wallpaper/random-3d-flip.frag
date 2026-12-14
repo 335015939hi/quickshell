@@ -52,19 +52,19 @@ void main() {
     vec2 uv = clamp(qt_TexCoord0, vec2(0.0), vec2(1.0));
     float p = clamp(progress, 0.0, 1.0);
 
-    vec4 oldColor = texture(fromSource, uv);
-    vec4 newColor = texture(toSource, uv);
-
-    // Preserve exact endpoints. At the beginning every card is flat with its
-    // old image on the front; at the end every back face is flat and aligned.
+    // Preserve exact endpoints without sampling the unused texture. Once
+    // the flip is complete, the old wallpaper texture can be released.
     if (p <= 0.0) {
-        fragColor = oldColor * qt_Opacity;
+        fragColor = texture(fromSource, uv) * qt_Opacity;
         return;
     }
     if (p >= 1.0) {
-        fragColor = newColor * qt_Opacity;
+        fragColor = texture(toSource, uv) * qt_Opacity;
         return;
     }
+
+    vec4 oldColor = texture(fromSource, uv);
+    vec4 newColor = texture(toSource, uv);
 
     const vec2 grid = vec2(24.0, 14.0);
     vec2 gridPosition = uv * grid;
