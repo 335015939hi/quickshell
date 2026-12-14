@@ -76,6 +76,9 @@ void main() {
     float tileProgress = smootherstep01(
         (p - delay) / max(1.0 - delay, 0.001)
     );
+    // Lighting and edge antialiasing must disappear as a tile returns to a
+    // flat pose; otherwise the first nonzero frame differs from the endpoint.
+    float rotationAmount = sin(PI * tileProgress);
 
     // Tiles rotate in both directions and finish at a half-turn, exposing
     // their new-wallpaper backside.
@@ -92,7 +95,7 @@ void main() {
 
     // Small antialiasing at the projected card edges lets the new wallpaper
     // show through the gaps as the tiles turn edge-on.
-    const float edgeAA = 0.012;
+    float edgeAA = 0.0001 + 0.012 * rotationAmount;
     float cardCoverage =
         smoothstep(edgeMin - edgeAA, edgeMin + edgeAA, screenLocal.x)
         * (1.0 - smoothstep(edgeMax - edgeAA, edgeMax + edgeAA, screenLocal.x));
@@ -122,7 +125,7 @@ void main() {
         normal = -normal;
     vec3 lightDirection = normalize(vec3(-0.38, 0.48, 0.80));
     float diffuse = max(dot(normal, lightDirection), 0.0);
-    float lighting = 0.76 + 0.24 * diffuse;
+    float lighting = mix(1.0, 0.76 + 0.24 * diffuse, rotationAmount);
 
     // Slightly darken the card edges and show a narrow edge highlight while
     // the tiles are close to edge-on.
@@ -130,7 +133,6 @@ void main() {
         smoothstep(0.40, 0.50, abs(tileX)),
         smoothstep(0.43, 0.50, abs(screenLocal.y))
     );
-    float rotationAmount = sin(PI * tileProgress);
     tileColor.rgb *= 1.0 - tileEdge * rotationAmount * 0.12;
 
     float edgeOn = pow(1.0 - abs(cosine), 10.0);
