@@ -127,9 +127,7 @@ PageView {
                     Layout.fillWidth: true
                     height: 20
                     changeValue: function (v) {
-                        system76ChargeThresholds.start = v;
-                        system76ChargeThresholds.end = BatteryService.chargeThresholdEnd;
-                        system76ChargeThresholds.running = true;
+                        system76ChargeThresholds.exec(["qs", "ipc", "call", "charge-thresholds", "set", String(v), String(BatteryService.chargeThresholdEnd)]);
                     }
                 }
             }
@@ -144,9 +142,7 @@ PageView {
                     Layout.fillWidth: true
                     height: 20
                     changeValue: function (v) {
-                        system76ChargeThresholds.end = v;
-                        system76ChargeThresholds.start = BatteryService.chargeThresholdStart;
-                        system76ChargeThresholds.running = true;
+                        system76ChargeThresholds.exec(["qs", "ipc", "call", "charge-thresholds", "set", String(BatteryService.chargeThresholdStart), String(v)]);
                     }
                 }
             }
@@ -158,7 +154,7 @@ PageView {
                 target: PowerProfiles
 
                 function onProfileChanged() {
-                    getNewBrightness.running = true;
+                    getNewBrightness.restart();
                 }
             }
             Timer {
@@ -168,7 +164,7 @@ PageView {
                 repeat: false
                 onTriggered: {
                     if (Globals.brightnessResetOnProfileChange) {
-                        brightnessResetProc.running = true;
+                        brightnessResetProc.exec(["qs", "ipc", "call", "brightness", "set", BrightnessService.brightnessValue + "%"]);
                     } else {
                         BrightnessService.brightnessChanged = true;
                     }
@@ -176,16 +172,12 @@ PageView {
             }
             Process {
                 id: brightnessResetProc
-                command: ["qs", "ipc", "call", "brightness", "set", BrightnessService.brightnessValue + "%"]
                 running: false
             }
 
             //machine specific code: system76 charge thresholds
             Process {
                 id: system76ChargeThresholds
-                property int start
-                property int end
-                command: ["qs", "ipc", "call", "charge-thresholds", "set", start + "", end + ""]
                 running: false
             }
 
