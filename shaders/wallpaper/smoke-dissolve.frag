@@ -14,6 +14,10 @@ layout(std140, binding = 0) uniform buf {
 };
 layout(binding = 1) uniform sampler2D fromSource;
 layout(binding = 2) uniform sampler2D toSource;
+float smootherstep01(float x) {
+    x = clamp(x, 0.0, 1.0);
+    return x * x * x * (x * (x * 6.0 - 15.0) + 10.0);
+}
 
 float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -43,34 +47,41 @@ float fbm(vec2 p) {
 
 void main() {
     vec2 uv = clamp(qt_TexCoord0, vec2(0.0), vec2(1.0));
-    float p = clamp(progress, 0.0, 1.0);
+    float rawProgress = clamp(progress, 0.0, 1.0);
     vec4 oldColor = texture(fromSource, uv);
     vec4 newColor = texture(toSource, uv);
 
-    if (p <= 0.0) {
+    if (rawProgress <= 0.0) {
         fragColor = oldColor * qt_Opacity;
         return;
     }
-    if (p >= 1.0) {
+    if (rawProgress >= 1.0) {
         fragColor = newColor * qt_Opacity;
         return;
     }
 
+    float p = smootherstep01(rawProgress);
     float aspect = resolution.x / max(resolution.y, 1.0);
     vec2 point = uv * vec2(aspect, 1.0);
     vec2 drift = vec2(p * 1.7, -p * 1.05);
+
     float broadSmoke = fbm(point * 3.4 + drift);
     float fineSmoke = fbm(point * 7.2 - drift * 1.35 + 9.1);
     float field = clamp(broadSmoke * 0.72 + fineSmoke * 0.28, 0.0, 1.0);
 
-    float threshold = p * 1.08;
-    float reveal = smoothstep(field - 0.065, field + 0.065, threshold);
+    // The threshold starts below and finishes above the complete noise range,
+    // so the transition eases in and out instead of clipping at either end.
+    float threshold = mix(-0.12, 1.12, p);
+    float reveal = smoothstep(field - 0.115, field + 0.115, threshold);
     vec3 color = mix(oldColor.rgb, newColor.rgb, reveal);
 
-    float front = exp(-abs(field - threshold) * 27.0) * sin(3.14159265 * p);
+    float front = exp(-abs(field - threshold) * 22.0)
+        * sin(3.14159265 * p);
     float wisps = fbm(point * 12.0 + vec2(-p * 3.0, p * 2.1));
-    vec3 smokeColor = mix(matugenSurface.rgb, matugenSecondary.rgb, smoothstep(0.25, 0.78, wisps));
-    float smokeAlpha = front * (0.10 + 0.25 * smoothstep(0.25, 0.8, wisps));
+    vec3 smokeColor = mix(matugenSurface.rgb, matugenSecondary.rgb,
+        smoothstep(0.25, 0.78, wisps));
+    float smokeAlpha = front
+        * (0.10 + 0.25 * smoothstep(0.25, 0.8, wisps));
     color = mix(color, smokeColor, smokeAlpha);
 
     fragColor = vec4(color, mix(oldColor.a, newColor.a, reveal)) * qt_Opacity;
