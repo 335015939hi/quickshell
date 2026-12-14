@@ -197,6 +197,8 @@ Rectangle {
         // swapping back to a regular Image can introduce a color/brightness pop.
         shaderProgress = 1.0;
         shaderFrozen = true;
+        outgoingImage.opacity = 0;
+        outgoingSource = "";
     }
 
     // Remove the outgoing image after the animation and its visual handoff.
@@ -330,7 +332,7 @@ Rectangle {
     ShaderEffectSource {
         id: outgoingTexture
         anchors.fill: parent
-        sourceItem: root.shaderRunning ? outgoingImage : null
+        sourceItem: root.shaderRunning && !root.shaderFrozen ? outgoingImage : null
         hideSource: root.shaderRunning
         live: !root.shaderFrozen
         visible: false
