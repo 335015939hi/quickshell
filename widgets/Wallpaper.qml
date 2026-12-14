@@ -158,6 +158,8 @@ Rectangle {
             break;
         default:
             if (activeTransition >= 10 && activeTransition < 48) {
+                // Keep the incoming image hidden until the shader can render it.
+                incomingImage.opacity = 0;
                 if (ShaderService.ensureTransition(activeTransition - 10)) {
                     startShaderTransition();
                 } else {
@@ -174,6 +176,7 @@ Rectangle {
         waitingForShader = false;
         shaderProgress = 0;
         shaderRunning = true;
+        incomingImage.opacity = 1;
         shaderAnimation.start();
     }
 
