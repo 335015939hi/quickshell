@@ -20,6 +20,8 @@ Rectangle {
 
     property int activeTransition: 0
     property bool waitingForImage: false
+    readonly property bool shaderTransitionSelected: activeTransition >= 10
+        && activeTransition < 10 + ShaderService.shaderNames.length
 
     readonly property var transitionNames: [
         "crossfade",
@@ -67,7 +69,10 @@ Rectangle {
         incomingImage.x = 0;
         incomingImage.y = 0;
         incomingImage.scale = 1;
-        incomingImage.opacity = 1;
+
+        // Never expose the incoming image directly for shader transitions.
+        // Keep it hidden throughout image loading and shader preparation.
+        incomingImage.opacity = shaderTransitionSelected ? 0 : 1;
 
         revealProgress = 1.0;
         shaderProgress = 0.0;
@@ -157,9 +162,7 @@ Rectangle {
             zoomThroughAnimation.start();
             break;
         default:
-            if (activeTransition >= 10 && activeTransition < 48) {
-                // Keep the incoming image hidden until the shader can render it.
-                incomingImage.opacity = 0;
+            if (shaderTransitionSelected) {
                 if (ShaderService.ensureTransition(activeTransition - 10)) {
                     startShaderTransition();
                 } else {
@@ -175,8 +178,9 @@ Rectangle {
     function startShaderTransition() {
         waitingForShader = false;
         shaderProgress = 0;
+        // ShaderEffectSource renders its sourceItem as an opaque root item,
+        // so it remains usable while hidden in the normal scene.
         shaderRunning = true;
-        incomingImage.opacity = 1;
         shaderAnimation.start();
     }
 
