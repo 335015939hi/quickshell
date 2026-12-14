@@ -72,20 +72,20 @@ void main() {
     vec2 screenLocal = gridPosition - cell - vec2(0.5);
 
     float seed = hash21(cell);
-    float delay = seed * 0.58;
+    // Keep the stagger compact so the first few tiles do not leave the grid
+    // looking frozen while most of the cells are still waiting to start.
+    float delay = seed * 0.38;
     float tileProgress = smootherstep01(
         (p - delay) / max(1.0 - delay, 0.001)
     );
-    // Lighting and edge antialiasing must disappear as a tile returns to a
-    // flat pose; otherwise the first nonzero frame differs from the endpoint.
-    float rotationAmount = sin(PI * tileProgress);
-
     // Tiles rotate in both directions and finish at a half-turn, exposing
     // their new-wallpaper backside.
     float direction = seed < 0.5 ? -1.0 : 1.0;
     float angle = direction * PI * tileProgress;
     float cosine = cos(angle);
     float sine = sin(angle);
+    // Use the actual projected rotation to drive coverage and lighting.
+    float rotationAmount = abs(sine);
 
     // Find the projected left and right edges of this rotating tile.
     float projectedLeft = projectTileX(-0.5, cosine, sine);
@@ -100,7 +100,10 @@ void main() {
     float projectedCoverage =
         smoothstep(edgeMin - edgeAA, edgeMin + edgeAA, screenLocal.x)
         * (1.0 - smoothstep(edgeMax - edgeAA, edgeMax + edgeAA, screenLocal.x));
-    float cardCoverage = mix(1.0, projectedCoverage, rotationAmount);
+    // Suppress sub-pixel gaps during the first few degrees of rotation.
+    // They otherwise appear as a stationary grid before the cards visibly move.
+    float coverageFade = smoothstep(0.14, 0.34, rotationAmount);
+    float cardCoverage = mix(1.0, projectedCoverage, coverageFade);
 
     float tileX = clamp(
         unprojectTileX(screenLocal.x, cosine, sine),
@@ -122,9 +125,9 @@ void main() {
     }
 
     // Simple directional lighting makes the cards read as physical surfaces.
-    vec3 normal = vec3(sine, 0.0, cosine);
-    if (cosine < 0.0)
-        normal = -normal;
+    // Keep the face normal continuous as the card passes edge-on and turns
+    // around; only the horizontal component changes with the rotation.
+    vec3 normal = normalize(vec3(sine, 0.0, abs(cosine)));
     vec3 lightDirection = normalize(vec3(-0.38, 0.48, 0.80));
     float diffuse = max(dot(normal, lightDirection), 0.0);
     float lighting = mix(1.0, 0.76 + 0.24 * diffuse, rotationAmount);
