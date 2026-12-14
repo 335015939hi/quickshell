@@ -17,6 +17,8 @@ PageView {
             Layout.fillHeight: true
             Layout.alignment: Qt.AlignHCenter
             Private.Windows {
+                cellSize: parent.height
+                iconSize: cellSize - Globals.spacing
                 hoverColor: Matugen.primary_container_a
                 windows: {
                     const ws = Hyprland.workspaces.values.find(w => w.name === "special:special");

@@ -12,12 +12,26 @@ Repeater {
     signal exited
     signal clicked
 
+    property int minimumCell: 24
+    property real cellSize: minimumCell
+
     property int iconSize: 3 * Globals.spacing
     property color hoverColor: Matugen.primary_a
 
     model: windows
     delegate: IconButton {
-        Layout.alignment: Qt.AlignHCenter
+        Layout.alignment: Qt.AlignCenter
+        Layout.preferredWidth: root.cellSize
+        Layout.preferredHeight: root.cellSize
+
+        Layout.minimumWidth: Math.min(root.minimumCell, root.cellSize)
+        Layout.minimumHeight: Math.min(root.minimumCell, root.cellSize)
+
+        Layout.maximumWidth: root.cellSize
+        Layout.maximumHeight: root.cellSize
+        width: cellSize
+        height: cellSize
+
         iconSize: root.iconSize
         source: root.windowAppId(modelData)
         hoverColor: root.hoverColor
