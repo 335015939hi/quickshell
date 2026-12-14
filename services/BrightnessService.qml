@@ -54,8 +54,9 @@ Singleton {
     IpcHandler {
         target: "brightness"
         function set(v: string) {
-            brightnessSet.newBrightness = v;
-            brightnessSet.running = true;
+            // Process.exec restarts an in-flight setter, so rapid slider updates
+            // do not get silently discarded while running is already true.
+            brightnessSet.exec(["brightnessctl", "s", v]);
         }
     }
 }
