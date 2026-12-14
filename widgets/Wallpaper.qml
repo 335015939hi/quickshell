@@ -21,6 +21,19 @@ Rectangle {
     property int activeTransition: 0
     property bool waitingForImage: false
 
+    readonly property var transitionNames: [
+        "crossfade",
+        "slide-horizontal",
+        "slide-vertical",
+        "zoom",
+        "wipe-left-to-right",
+        "slide-together-right",
+        "slide-together-left",
+        "slide-together-up",
+        "slide-together-down",
+        "zoom-through"
+    ].concat(ShaderService.shaderNames)
+
     color: "#000000"
 
     // Used by the wipe transition.
@@ -96,6 +109,8 @@ Rectangle {
             return;
         waitingForImage = false;
 
+        WallpaperService.logTransition(transitionNames[activeTransition] || ("unknown-" + activeTransition));
+
         //switch (-1) {
         switch (activeTransition) {
         case 0:
@@ -142,7 +157,7 @@ Rectangle {
             zoomThroughAnimation.start();
             break;
         default:
-            if (activeTransition >= 10 && activeTransition < 53) {
+            if (activeTransition >= 10 && activeTransition < 48) {
                 if (ShaderService.ensureTransition(activeTransition - 10)) {
                     startShaderTransition();
                 } else {
@@ -199,16 +214,13 @@ Rectangle {
     Connections {
         target: ShaderService
 
-        function onStatusChanged() {
-            if (!root.waitingForShader)
+        function onCompilationFinished(effectId, success) {
+            if (!root.waitingForShader || effectId !== root.activeTransition - 10)
                 return;
 
-            if (ShaderService.activeEffect !== root.activeTransition - 10)
-                return;
-
-            if (ShaderService.status === ShaderService.ready) {
+            if (success) {
                 root.startShaderTransition();
-            } else if (ShaderService.status === ShaderService.failed) {
+            } else {
                 root.waitingForShader = false;
                 incomingImage.opacity = 0;
                 fadeAnimation.start();
@@ -306,7 +318,7 @@ Rectangle {
 
         anchors.fill: parent
         z: 2
-        active: root.shaderRunning && ShaderService.status === ShaderService.ready && ShaderService.activeEffect === root.activeTransition - 10
+        active: root.shaderRunning && !!ShaderService.compiledShaders[ShaderService.shaderNames[root.activeTransition - 10]]
 
         sourceComponent: Component {
             ShaderEffect {
@@ -326,7 +338,7 @@ Rectangle {
                 property color matugenSurface: Matugen.surface_container
                 property color matugenOnSurface: Matugen.on_surface
 
-                fragmentShader: ShaderService.compiledUrl
+                fragmentShader: ShaderService.compiledShaders[ShaderService.shaderNames[root.activeTransition - 10]]
             }
         }
     }

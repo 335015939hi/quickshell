@@ -14,7 +14,7 @@ Singleton {
     property string currentWallpaper: ""
     property string previousWallpaper: ""
 
-    readonly property int transitionCount: 53 // IDs 0-52 are defined in widgets/Wallpaper.qml
+    readonly property int transitionCount: 48 // IDs 0-47 are defined in widgets/Wallpaper.qml
     property int transitionType: 0
     property int transitionId: 0
     property int transitionDuration: Globals.animationTime * 4
@@ -39,6 +39,15 @@ Singleton {
     // Internal initialization state
     property string _lastWallpaper: ""
     property bool _initialized: false
+    property int _loggedTransitionId: -1
+
+    function logTransition(name: string): void {
+        if (_loggedTransitionId === transitionId)
+            return;
+
+        _loggedTransitionId = transitionId;
+        console.log("Wallpaper transition:", name);
+    }
 
     Timer {
         id: deleteStalePaper

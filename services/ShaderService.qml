@@ -49,18 +49,13 @@ Singleton {
         "watercolor",
         "speed-lines",
         "flip-tiles",
-        "petals",
-        "datamosh",
-        "pixel-sort",
-        "signal-glitch",
-        "corrupt-bands",
-        "crt-collapse"
+        "petals"
     ]
 
     property int status: idle
     property int activeEffect: -1
     property int compilingEffect: -1
-    property int pendingEffect: -1
+    property var pendingEffects: []
     property string errorString: ""
     property string compiler: "qsb"
     property var compiledShaders: ({})
@@ -84,16 +79,21 @@ Singleton {
             return false;
 
         activeEffect = effectId;
-        if (status === compiling) {
-            pendingEffect = compilingEffect === effectId ? -1 : effectId;
-            return false;
-        }
 
         const cachedUrl = compiledShaders[shaderNames[effectId]];
         if (cachedUrl) {
             compiledUrl = cachedUrl;
-            status = ready;
+            if (compilingEffect < 0 && pendingEffects.length === 0)
+                status = ready;
             return true;
+        }
+
+        if (compilingEffect === effectId || pendingEffects.indexOf(effectId) !== -1)
+            return false;
+
+        if (compilingEffect >= 0) {
+            pendingEffects = pendingEffects.concat([effectId]);
+            return false;
         }
 
         compileEffect(effectId);
@@ -113,15 +113,13 @@ Singleton {
         compileProcess.running = true;
     }
 
-    function continuePending() {
-        const next = pendingEffect;
-        pendingEffect = -1;
-        if (next >= 0 && next !== compilingEffect) {
-            status = idle;
-            ensureTransition(next);
-            return true;
-        }
-        return false;
+    function compileNext() {
+        if (compilingEffect >= 0 || pendingEffects.length === 0)
+            return;
+
+        const next = pendingEffects[0];
+        pendingEffects = pendingEffects.slice(1);
+        compileEffect(next);
     }
 
     Process {
@@ -133,31 +131,29 @@ Singleton {
             const finishedEffect = root.compilingEffect;
             root.compilingEffect = -1;
 
-            if (exitCode === 0) {
+            const success = exitCode === 0;
+            if (success) {
                 const name = root.shaderNames[finishedEffect];
                 const url = "file://" + root.outputPath(finishedEffect);
                 const cache = Object.assign({}, root.compiledShaders);
                 cache[name] = url;
                 root.compiledShaders = cache;
-                if (root.continuePending())
-                    return;
 
-                root.activeEffect = finishedEffect;
-                root.compiledUrl = url;
-                root.status = root.ready;
+                if (root.activeEffect === finishedEffect)
+                    root.compiledUrl = url;
+
                 root.errorString = "";
-                root.compilationFinished(finishedEffect, true);
             } else {
                 root.errorString = compilerError.text.trim()
                     || compilerOutput.text.trim()
                     || "qsb exited with code " + exitCode;
-                if (root.continuePending())
-                    return;
-
-                root.status = root.failed;
                 console.error("Wallpaper shader compilation failed:", root.errorString);
-                root.compilationFinished(finishedEffect, false);
             }
+
+            // Notify waiters before starting another queued compilation.
+            root.compilationFinished(finishedEffect, success);
+            root.status = success ? root.ready : root.failed;
+            root.compileNext();
         }
     }
 
