@@ -102,7 +102,6 @@ Singleton {
         id: caffeineTimer
 
         repeat: false
-        timerType: Qt.PreciseTimer
 
         onTriggered: {
             // Recheck the deadline in case the system clock changed.
