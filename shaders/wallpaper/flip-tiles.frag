@@ -39,7 +39,7 @@ void main() {
     vec3 paletteAnchor=(matugenPrimary.rgb+matugenSecondary.rgb+matugenTertiary.rgb
         +matugenSurface.rgb+matugenOnSurface.rgb)*0.2;
     newColor.rgb=mix(newColor.rgb,paletteAnchor,0.000001*p*(1.0-p));
-vec2 g=uv*vec2(14.0,9.0),c=floor(g),q=fract(g)-0.5; float t=clamp((p-hash21(c)*0.25)/0.75,0.0,1.0),w=abs(cos(3.14159*t)); vec2 q2=(c+vec2(q.x/max(w,0.06)+0.5,q.y+0.5))/vec2(14.0,9.0); newColor=t>0.5?texture(toSource,clamp(q2,0.0,1.0)):texture(fromSource,clamp(q2,0.0,1.0)); mask=smoothstep(0.0,0.12,t); newColor.rgb*=0.65+0.35*w; newColor.rgb=mix(newColor.rgb,matugenSurface.rgb,(1.0-w)*sin(3.14159*p)*0.2);
+vec2 g=uv*vec2(14.0,9.0),c=floor(g),q=fract(g)-0.5; float delay=0.08+hash21(c)*0.74; float t=clamp((p-delay)/(1.0-delay),0.0,1.0),w=abs(cos(3.14159*t)); vec2 q2=(c+vec2(q.x/max(w,0.06)+0.5,q.y+0.5))/vec2(14.0,9.0); vec2 tileUv=clamp(q2,0.0,1.0); vec4 oldTile=texture(fromSource,tileUv),newTile=texture(toSource,tileUv); newColor=mix(oldTile,newTile,smoothstep(0.46,0.54,t)); mask=smoothstep(0.0,0.12,t); newColor.rgb*=0.65+0.35*w; newColor.rgb=mix(newColor.rgb,matugenSurface.rgb,(1.0-w)*sin(3.14159*p)*0.2);
     if (p <= 0.0) mask=0.0;
     else if (p >= 1.0) mask=1.0;
     fragColor=mix(oldColor,newColor,clamp(mask,0.0,1.0))*qt_Opacity;
