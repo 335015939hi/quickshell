@@ -13,7 +13,7 @@ Singleton {
     // `dev.percentage` is a 0.0–1.0 fraction (energy / energyCapacity),
     // not a 0–100 number — scale it once so all thresholds and the
     // displayed integer below read naturally.
-    readonly property bool charging: present && (dev.state === UPowerDeviceState.Charging || dev.state === UPowerDeviceState.FullyCharged)
+    readonly property bool charging: present && dev.state === UPowerDeviceState.Charging
 
     readonly property string icon: {
         const percent = Math.max(0, Math.min(100, Math.floor(root.dev.percentage * 10) * 10));
@@ -22,7 +22,7 @@ Singleton {
     }
     readonly property string _batteryText: Math.floor(percentage * 100)
     readonly property string batteryText: _batteryText + "%"
-    readonly property string batteryTextWithCharging: _batteryText + (root.charging ? "% (Charging)" : (UPowerDeviceState.FullyCharged ? "% (Full)" : "%"))
+    readonly property string batteryTextWithCharging: _batteryText + (root.charging ? "% (Charging)" : (root.present && root.dev.state === UPowerDeviceState.FullyCharged ? "% (Full)" : "%"))
 
     //machine specific code
     //system76 charging thresholds
