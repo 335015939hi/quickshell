@@ -39,6 +39,11 @@ Singleton {
 
     // Parse a complete /proc/stat snapshot.
     function processStat(data: string) {
+        // FileView can complete an outstanding reload after polling stops.
+        // The history buffers are released in that case.
+        if (!pollTimer.running || !root.usage || !root.usagePerCore)
+            return;
+
         const lines = data.split("\n");
         for (const line of lines) {
             const fields = line.trim().split(/\s+/);
