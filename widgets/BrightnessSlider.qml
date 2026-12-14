@@ -24,14 +24,11 @@ RowLayout {
         start: 0
         end: 100
         changeValue: function (v) {
-            setter.value = v + "%";
-            setter.running = true;
+            setter.exec(["qs", "ipc", "call", "brightness", "set", v + "%"]);
         }
     }
     Process {
         id: setter
-        property string value: ""
-        command: ["qs", "ipc", "call", "brightness", "set", value]
         running: false
     }
     Component.onCompleted: {
