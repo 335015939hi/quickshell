@@ -57,7 +57,7 @@ Singleton {
                 root.errorString = "";
                 root.compilationFinished(true);
             } else {
-                root.status = root.Failed;
+                root.status = root.failed;
                 root.errorString = compilerError.text.trim()
                     || compilerOutput.text.trim()
                     || "qsb exited with code " + exitCode;
