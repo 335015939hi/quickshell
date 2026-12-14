@@ -101,9 +101,7 @@ Rectangle {
         if (!waitingForImage)
             return;
 
-        // ShaderEffectSource must not capture an outgoing Image that is still
-        // decoding. Otherwise the first rendered frames can contain stale or
-        // partially updated image data.
+        // Do not start until both direct Image samplers have valid textures.
         if (shaderTransitionSelected && outgoingSource !== "" &&
             outgoingImage.status !== Image.Ready) {
             if (outgoingImage.status === Image.Error) {
@@ -182,8 +180,12 @@ Rectangle {
         shaderProgress = 0;
         shaderFrozen = false;
 
+        // Direct Image samplers ignore the Image item's opacity, so hide the
+        // source items without changing the pixels available to the shader.
+        outgoingImage.opacity = 0;
+
         // Activate the effect at its exact first-frame state before advancing
-        // progress. This gives the scene graph time to populate both textures.
+        // progress. The warm-up allows the ShaderEffect to bind both textures.
         shaderRunning = true;
         shaderWarmupTimer.start();
     }
@@ -192,9 +194,8 @@ Rectangle {
         if (!shaderRunning)
             return;
 
-        // Progress 1 renders the destination texture directly. Freeze both
-        // ShaderEffectSource textures and keep this exact output on screen;
-        // swapping back to a regular Image can introduce a color/brightness pop.
+        // Progress 1 samples only the destination Image. Keep the ShaderEffect
+        // on screen rather than switching back to the ordinary Image renderer.
         shaderProgress = 1.0;
         shaderFrozen = true;
         outgoingImage.opacity = 0;
@@ -340,13 +341,17 @@ Rectangle {
             ShaderEffect {
                 anchors.fill: parent
 
-                // Sample Image textures directly. Their QML opacity is not
-                // baked into the sampler, and no intermediate FBO is involved.
-                property var fromSource: outgoingImage
+                // Image samplers expose the source texture independent of
+                // the Image item's opacity. After completion, keep a valid
+                // sampler bound even though the outgoing source is released.
+                property var fromSource: root.shaderFrozen ? incomingImage : outgoingImage
                 property var toSource: incomingImage
                 property real progress: root.shaderProgress
                 property vector2d resolution: Qt.vector2d(Math.max(root.width, 1), Math.max(root.height, 1))
-                property vector2d fromImageSize: Qt.vector2d(Math.max(outgoingImage.implicitWidth, 1), Math.max(outgoingImage.implicitHeight, 1))
+                property vector2d fromImageSize: Qt.vector2d(
+                    Math.max(root.shaderFrozen ? incomingImage.implicitWidth : outgoingImage.implicitWidth, 1),
+                    Math.max(root.shaderFrozen ? incomingImage.implicitHeight : outgoingImage.implicitHeight, 1)
+                )
                 property vector2d toImageSize: Qt.vector2d(Math.max(incomingImage.implicitWidth, 1), Math.max(incomingImage.implicitHeight, 1))
 
                 property color matugenPrimary: Matugen.primary
@@ -414,8 +419,8 @@ Rectangle {
         onFinished: root.completeShaderTransition()
     }
 
-    // Give ShaderEffectSource and the ShaderEffect one frame to initialize
-    // at progress 0 before the actual animation starts.
+    // Give the ShaderEffect one frame to initialize at progress 0 before
+    // the actual animation starts.
     Timer {
         id: shaderWarmupTimer
         interval: 50
