@@ -298,22 +298,29 @@ Rectangle {
         visible: false
     }
 
-    ShaderEffect {
-        id: transitionShader
+    Loader {
+        id: transitionShaderLoader
+
         anchors.fill: parent
         z: 2
-        visible: root.shaderRunning
+        active: root.shaderRunning && ShaderService.status === ShaderService.ready
 
-        property var fromSource: outgoingTexture
-        property var toSource: incomingTexture
-        property real progress: root.shaderProgress
-        property int effectType: root.activeTransition - 10
-        property vector2d resolution: Qt.vector2d(
-            Math.max(root.width, 1),
-            Math.max(root.height, 1)
-        )
+        sourceComponent: Component {
+            ShaderEffect {
+                anchors.fill: parent
 
-        fragmentShader: ShaderService.compiledUrl
+                property var fromSource: outgoingTexture
+                property var toSource: incomingTexture
+                property real progress: root.shaderProgress
+                property int effectType: root.activeTransition - 10
+                property vector2d resolution: Qt.vector2d(
+                    Math.max(root.width, 1),
+                    Math.max(root.height, 1)
+                )
+
+                fragmentShader: ShaderService.compiledUrl
+            }
+        }
     }
 
     // ----------------------------------------

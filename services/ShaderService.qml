@@ -11,7 +11,7 @@ Singleton {
     readonly property int ready: 2
     readonly property int failed: 3
 
-    property int status: Idle
+    property int status: idle
     property string errorString: ""
     property string compiler: "qsb"
 
@@ -22,7 +22,7 @@ Singleton {
     signal compilationFinished(bool success)
 
     function ensureWallpaperTransitions() {
-        if (status === compiling || status === Ready)
+        if (status === compiling || status === ready)
             return;
 
         errorString = "";
@@ -53,7 +53,7 @@ Singleton {
         onExited: function(exitCode, exitStatus) {
             if (exitCode === 0) {
                 root.compiledUrl = "file://" + root.outputPath;
-                root.status = root.Ready;
+                root.status = root.ready;
                 root.errorString = "";
                 root.compilationFinished(true);
             } else {

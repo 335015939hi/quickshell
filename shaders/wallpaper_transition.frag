@@ -112,5 +112,12 @@ void main() {
         mask = smoothstep(0.0, 0.08, p * 1.25 - n * 0.25);
     }
 
+    // Keep the endpoints exact: several soft masks otherwise leak
+    // a small amount of the incoming image at progress 0 or remain partial at 1.
+    if (p <= 0.0)
+        mask = 0.0;
+    else if (p >= 1.0)
+        mask = 1.0;
+
     fragColor = mix(oldColor, newColor, clamp(mask, 0.0, 1.0)) * qt_Opacity;
 }
