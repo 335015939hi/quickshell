@@ -38,7 +38,6 @@ Singleton {
         "prism-sweep",
         "starfield",
         "burn",
-        "page-curl",
         "paper-tear",
         "honeycomb",
         "dust",
