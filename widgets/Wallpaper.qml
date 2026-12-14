@@ -210,8 +210,8 @@ Rectangle {
                 root.startShaderTransition();
             } else if (ShaderService.status === ShaderService.failed) {
                 root.waitingForShader = false;
-                root.incomingImage.opacity = 0;
-                root.fadeAnimation.start();
+                incomingImage.opacity = 0;
+                fadeAnimation.start();
             }
         }
     }
@@ -306,7 +306,7 @@ Rectangle {
 
         anchors.fill: parent
         z: 2
-        active: root.shaderRunning && ShaderService.status === ShaderService.ready
+        active: root.shaderRunning && ShaderService.status === ShaderService.ready && ShaderService.activeEffect === root.activeTransition - 10
 
         sourceComponent: Component {
             ShaderEffect {
