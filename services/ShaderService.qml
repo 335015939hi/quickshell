@@ -41,9 +41,7 @@ Singleton {
     function ensureCompiled(shaderKey: string, sourcePath: string): bool {
         // Keys are also cache filenames, so restrict them to safe filename
         // characters. Callers can namespace keys with hyphens or underscores.
-        if (typeof shaderKey !== "string"
-                || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(shaderKey)
-                || typeof sourcePath !== "string" || sourcePath.length === 0) {
+        if (typeof shaderKey !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(shaderKey) || typeof sourcePath !== "string" || sourcePath.length === 0) {
             console.warn("ShaderService: ensureCompiled requires a safe key and source path");
             return false;
         }
@@ -51,18 +49,19 @@ Singleton {
         if (isCompiled(shaderKey))
             return true;
 
-        if (compilingKey === shaderKey
-                || pendingCompilations.some(job => job.key === shaderKey))
+        if (compilingKey === shaderKey || pendingCompilations.some(job => job.key === shaderKey))
             return false;
 
         const statuses = Object.assign({}, shaderStatuses);
         statuses[shaderKey] = compiling;
         shaderStatuses = statuses;
 
-        pendingCompilations = pendingCompilations.concat([{
-            key: shaderKey,
-            sourcePath: sourcePath
-        }]);
+        pendingCompilations = pendingCompilations.concat([
+            {
+                key: shaderKey,
+                sourcePath: sourcePath
+            }
+        ]);
 
         compileNext();
         return false;
@@ -82,20 +81,20 @@ Singleton {
         status = compiling;
         errorString = "";
 
-        compileProcess.command = [
-            "/bin/sh", "-c",
-            'src="$1"; out="$2"; compiler="$3"; mkdir -p "$(dirname "$out")" || exit $?; if [ ! -s "$out" ] || [ "$src" -nt "$out" ]; then "$compiler" --glsl "100 es,120,150" --hlsl 50 --msl 12 -o "$out" "$src"; else exit 0; fi',
-            "shader-compile", job.sourcePath, outputPath(job.key), compiler
-        ];
+        compileProcess.command = ["/bin/sh", "-c", 'src="$1"; out="$2"; compiler="$3"; mkdir -p "$(dirname "$out")" || exit $?; if [ ! -s "$out" ] || [ "$src" -nt "$out" ]; then "$compiler" --glsl "100 es,120,150" --hlsl 50 --msl 12 -o "$out" "$src"; else exit 0; fi', "shader-compile", job.sourcePath, outputPath(job.key), compiler];
         compileProcess.running = true;
     }
 
     Process {
         id: compileProcess
-        stdout: StdioCollector { id: compilerOutput }
-        stderr: StdioCollector { id: compilerError }
+        stdout: StdioCollector {
+            id: compilerOutput
+        }
+        stderr: StdioCollector {
+            id: compilerError
+        }
 
-        onExited: function(exitCode, exitStatus) {
+        onExited: function (exitCode, exitStatus) {
             const finishedKey = root.compilingKey;
             root.compilingKey = "";
 
@@ -110,9 +109,7 @@ Singleton {
                 root.compiledShaders = cache;
                 root.errorString = "";
             } else {
-                root.errorString = compilerError.text.trim()
-                    || compilerOutput.text.trim()
-                    || "qsb exited with code " + exitCode;
+                root.errorString = compilerError.text.trim() || compilerOutput.text.trim() || "qsb exited with code " + exitCode;
                 console.error("Shader compilation failed (" + finishedKey + "):", root.errorString);
             }
 

@@ -20,8 +20,7 @@ Rectangle {
 
     property int activeTransition: 0
     property bool waitingForImage: false
-    readonly property bool shaderTransitionSelected:
-        WallpaperService.isShaderTransition(activeTransition)
+    readonly property bool shaderTransitionSelected: WallpaperService.isShaderTransition(activeTransition)
 
     color: "#000000"
 
@@ -151,9 +150,7 @@ Rectangle {
         default:
             if (shaderTransitionSelected) {
                 const shaderKey = WallpaperService.shaderKeyForTransition(activeTransition);
-                if (ShaderService.ensureCompiled(
-                        shaderKey,
-                        WallpaperService.shaderSourceForTransition(activeTransition))) {
+                if (ShaderService.ensureCompiled(shaderKey, WallpaperService.shaderSourceForTransition(activeTransition))) {
                     startShaderTransition();
                 } else {
                     waitingForShader = true;
@@ -212,8 +209,7 @@ Rectangle {
         target: ShaderService
 
         function onCompilationFinished(shaderKey, success) {
-            if (!root.waitingForShader
-                    || shaderKey !== WallpaperService.shaderKeyForTransition(root.activeTransition))
+            if (!root.waitingForShader || shaderKey !== WallpaperService.shaderKeyForTransition(root.activeTransition))
                 return;
 
             if (success) {
@@ -316,8 +312,7 @@ Rectangle {
 
         anchors.fill: parent
         z: 2
-        active: root.shaderRunning
-            && !!ShaderService.compiledShaders[WallpaperService.shaderKeyForTransition(root.activeTransition)]
+        active: root.shaderRunning && !!ShaderService.compiledShaders[WallpaperService.shaderKeyForTransition(root.activeTransition)]
 
         sourceComponent: Component {
             ShaderEffect {
@@ -326,10 +321,7 @@ Rectangle {
                 property var fromSource: outgoingTexture
                 property var toSource: incomingTexture
                 property real progress: root.shaderProgress
-                property vector2d resolution: Qt.vector2d(
-                    Math.max(root.width, 1),
-                    Math.max(root.height, 1)
-                )
+                property vector2d resolution: Qt.vector2d(Math.max(root.width, 1), Math.max(root.height, 1))
 
                 property color matugenPrimary: Matugen.primary
                 property color matugenSecondary: Matugen.secondary
@@ -337,9 +329,7 @@ Rectangle {
                 property color matugenSurface: Matugen.surface_container
                 property color matugenOnSurface: Matugen.on_surface
 
-                fragmentShader: ShaderService.compiledShaders[
-                    WallpaperService.shaderKeyForTransition(root.activeTransition)
-                ]
+                fragmentShader: ShaderService.compiledShaders[WallpaperService.shaderKeyForTransition(root.activeTransition)]
             }
         }
     }

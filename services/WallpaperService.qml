@@ -12,60 +12,7 @@ Singleton {
 
     // Wallpaper transition catalog. IDs are stable: append new transitions.
     readonly property int builtInTransitionCount: 10
-    readonly property var transitionNames: [
-        "crossfade",
-        "slide-horizontal",
-        "slide-vertical",
-        "zoom",
-        "wipe-left-to-right",
-        "slide-together-right",
-        "slide-together-left",
-        "slide-together-up",
-        "slide-together-down",
-        "zoom-through",
-        "circular-reveal",
-        "noise-dissolve",
-        "vertical-blinds",
-        "ripple",
-        "pixel-dissolve",
-        "diagonal-wipe",
-        "swirl",
-        "checkerboard",
-        "diamond-iris",
-        "starburst",
-        "horizontal-blinds",
-        "luma-reveal",
-        "center-horizontal",
-        "center-vertical",
-        "random-tiles",
-        "matugen-ribbon",
-        "aurora-curtain",
-        "hex-mosaic",
-        "ink-bloom",
-        "radial-flare",
-        "tile-cascade",
-        "liquid-wave",
-        "scanline-sweep",
-        "prism-sweep",
-        "starfield",
-        "burn",
-        "paper-tear",
-        "honeycomb",
-        "dust",
-        "dream",
-        "lens",
-        "kaleidoscope",
-        "rgb-split",
-        "watercolor",
-        "speed-lines",
-        "flip-tiles",
-        "petals",
-        "shatter",
-        "smoke-dissolve",
-        "particle-swarm",
-        "topographic-reveal",
-        "frost-melt"
-    ]
+    readonly property var transitionNames: ["crossfade", "slide-horizontal", "slide-vertical", "zoom", "wipe-left-to-right", "slide-together-right", "slide-together-left", "slide-together-up", "slide-together-down", "zoom-through", "circular-reveal", "noise-dissolve", "vertical-blinds", "ripple", "pixel-dissolve", "diagonal-wipe", "swirl", "checkerboard", "diamond-iris", "starburst", "horizontal-blinds", "luma-reveal", "center-horizontal", "center-vertical", "random-tiles", "matugen-ribbon", "aurora-curtain", "hex-mosaic", "ink-bloom", "radial-flare", "tile-cascade", "liquid-wave", "scanline-sweep", "prism-sweep", "starfield", "burn", "paper-tear", "honeycomb", "dust", "dream", "lens", "kaleidoscope", "rgb-split", "watercolor", "speed-lines", "flip-tiles", "petals", "shatter", "smoke-dissolve", "particle-swarm", "topographic-reveal", "frost-melt"]
     readonly property int transitionCount: transitionNames.length
 
     // Wallpaper state
@@ -116,8 +63,7 @@ Singleton {
     }
 
     function _saveTransitionPreferences(): void {
-        Config.write("wallpaper-disabled-transitions",
-            JSON.stringify(root.disabledTransitionNames));
+        Config.write("wallpaper-disabled-transitions", JSON.stringify(root.disabledTransitionNames));
     }
 
     function setTransitionEnabled(transitionId: int, enabled: bool): void {
@@ -143,8 +89,7 @@ Singleton {
     }
 
     function isShaderTransition(transitionId: int): bool {
-        return transitionId >= root.builtInTransitionCount
-            && transitionId < root.transitionCount;
+        return transitionId >= root.builtInTransitionCount && transitionId < root.transitionCount;
     }
 
     function shaderKeyForTransition(transitionId: int): string {
@@ -156,8 +101,7 @@ Singleton {
     function shaderSourceForTransition(transitionId: int): string {
         if (!root.isShaderTransition(transitionId))
             return "";
-        return Quickshell.shellDir + "/shaders/wallpaper/"
-            + root.transitionNames[transitionId] + ".frag";
+        return Quickshell.shellDir + "/shaders/wallpaper/" + root.transitionNames[transitionId] + ".frag";
     }
 
     function logTransition(transitionId: int): void {
@@ -165,8 +109,7 @@ Singleton {
             return;
 
         root._loggedTransitionId = root.transitionId;
-        console.log("Wallpaper transition:",
-            root.transitionNames[transitionId] || ("unknown-" + transitionId));
+        console.log("Wallpaper transition:", root.transitionNames[transitionId] || ("unknown-" + transitionId));
     }
 
     Timer {
@@ -191,9 +134,7 @@ Singleton {
         }
 
         // Avoid repeating the previous transition when another option exists.
-        const candidates = enabled.length > 1
-            ? enabled.filter(id => id !== root.transitionType)
-            : enabled;
+        const candidates = enabled.length > 1 ? enabled.filter(id => id !== root.transitionType) : enabled;
         root.transitionType = candidates[Math.floor(Math.random() * candidates.length)];
     }
 
@@ -232,8 +173,7 @@ Singleton {
         root._lastWallpaper = root.currentWallpaper;
 
         x = Config.read("wallpaper-directory");
-        root.wallpaperDirPath = x === undefined
-            ? (Quickshell.env("HOME") || "") + "/Pictures/wallpapers" : x;
+        root.wallpaperDirPath = x === undefined ? (Quickshell.env("HOME") || "") + "/Pictures/wallpapers" : x;
 
         root._initialized = true;
     }
@@ -279,11 +219,6 @@ Singleton {
         if (!root.currentWallpaper)
             return;
 
-        Quickshell.execDetached([
-            Quickshell.shellDir + "/bin/applytheme.sh",
-            root.currentWallpaper,
-            Globals.darkMode ? "dark" : "light",
-            Quickshell.shellDir
-        ]);
+        Quickshell.execDetached([Quickshell.shellDir + "/bin/applytheme.sh", root.currentWallpaper, Globals.darkMode ? "dark" : "light", Quickshell.shellDir]);
     }
 }

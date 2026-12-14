@@ -44,12 +44,8 @@ PageView {
             Rows.Switch {
                 Layout.fillWidth: true
                 text: "Enable all transitions"
-                checked: WallpaperService.enabledTransitionNames.length
-                    === WallpaperService.transitionCount
-                onToggle: WallpaperService.setAllTransitionsEnabled(
-                    WallpaperService.enabledTransitionNames.length
-                        !== WallpaperService.transitionCount
-                )
+                checked: WallpaperService.enabledTransitionNames.length === WallpaperService.transitionCount
+                onToggle: WallpaperService.setAllTransitionsEnabled(WallpaperService.enabledTransitionNames.length !== WallpaperService.transitionCount)
             }
 
             Repeater {
@@ -61,10 +57,7 @@ PageView {
                     Layout.fillWidth: true
                     text: WallpaperService.transitionNames[index]
                     checked: WallpaperService.isTransitionEnabled(index)
-                    onToggle: WallpaperService.setTransitionEnabled(
-                        index,
-                        !WallpaperService.isTransitionEnabled(index)
-                    )
+                    onToggle: WallpaperService.setTransitionEnabled(index, !WallpaperService.isTransitionEnabled(index))
                 }
             }
         }
