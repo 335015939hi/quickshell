@@ -158,7 +158,7 @@ PageView {
                 target: PowerProfiles
 
                 function onProfileChanged() {
-                    getNewBrightness.running = true;
+                    getNewBrightness.restart();
                 }
             }
             Timer {
@@ -168,7 +168,7 @@ PageView {
                 repeat: false
                 onTriggered: {
                     if (Globals.brightnessResetOnProfileChange) {
-                        brightnessResetProc.running = true;
+                        brightnessResetProc.exec(["qs", "ipc", "call", "brightness", "set", BrightnessService.brightnessValue + "%"]);
                     } else {
                         BrightnessService.brightnessChanged = true;
                     }
@@ -176,7 +176,6 @@ PageView {
             }
             Process {
                 id: brightnessResetProc
-                command: ["qs", "ipc", "call", "brightness", "set", BrightnessService.brightnessValue + "%"]
                 running: false
             }
 
