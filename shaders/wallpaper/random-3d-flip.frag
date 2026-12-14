@@ -72,11 +72,17 @@ void main() {
     vec2 screenLocal = gridPosition - cell - vec2(0.5);
 
     float seed = hash21(cell);
-    // Keep the stagger compact so the first few tiles do not leave the grid
-    // looking frozen while most of the cells are still waiting to start.
-    float delay = seed * 0.38;
+    // Start tiles across a compact window. A short flat threshold keeps
+    // sub-pixel texture remapping from drawing hairline seams before a tile
+    // has moved enough to read as an actual flip.
+    float delay = seed * 0.28;
+    float localProgress = clamp(
+        (p - delay) / max(1.0 - delay, 0.001),
+        0.0, 1.0
+    );
+    const float startThreshold = 0.06;
     float tileProgress = smootherstep01(
-        (p - delay) / max(1.0 - delay, 0.001)
+        (localProgress - startThreshold) / (1.0 - startThreshold)
     );
     // Tiles rotate in both directions and finish at a half-turn, exposing
     // their new-wallpaper backside.
