@@ -75,12 +75,12 @@ void main() {
     // Start tiles across a compact window. A short flat threshold keeps
     // sub-pixel texture remapping from drawing hairline seams before a tile
     // has moved enough to read as an actual flip.
-    float delay = seed * 0.28;
+    float delay = seed * 0.20;
     float localProgress = clamp(
         (p - delay) / max(1.0 - delay, 0.001),
         0.0, 1.0
     );
-    const float startThreshold = 0.06;
+    const float startThreshold = 0.04;
     float tileProgress = smootherstep01(
         (localProgress - startThreshold) / (1.0 - startThreshold)
     );
@@ -133,7 +133,7 @@ void main() {
     // Do not remap each tile's texture as soon as its angle becomes nonzero.
     // That creates hairline seams while the cards still look stationary.
     // Blend in the per-tile mapping only once the flip is visibly underway.
-    float tileActivation = smoothstep(0.02, 0.20, tileProgress);
+    float tileActivation = smoothstep(0.08, 0.30, localProgress);
     tileColor = mix(oldColor, tileColor, tileActivation);
 
     // Simple directional lighting makes the cards read as physical surfaces.
