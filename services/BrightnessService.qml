@@ -21,6 +21,11 @@ Singleton {
                 const line = text.trim().split(/\r?\n/)[0];
                 const fields = line ? line.split(",") : [];
                 // brightnessctl -m: device,class,current,percentage,max
+                if (fields.length < 4 || !fields[3]) {
+                    root.brightnessValue = -1;
+                    console.warn("brightnessctl returned no usable device data:", text.trim());
+                    return;
+                }
                 let p = Number(fields[3].replace("%", ""));
                 if (Number.isFinite(p)) {
                     // Let observers distinguish the first hardware read from
