@@ -9,36 +9,63 @@ import qs.services
 PageView {
     id: root
     title: "Wallpapers"
+
     component: Component {
-        ColumnLayout {
+        ScrollColumnLayout {
             id: lroot
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+
+            Rows.Header {
+                text: "General"
+            }
 
             Rows.Switch {
                 Layout.fillWidth: true
                 text: "Dark mode"
                 checked: Globals.darkMode
-                onToggle: {
-                    Globals.darkMode = !Globals.darkMode;
-                }
+                onToggle: Globals.darkMode = !Globals.darkMode
             }
 
             Rows.Input {
                 Layout.fillWidth: true
                 label: "Directory: "
                 text: WallpaperService.wallpaperDirPath
-                onAccepted: {
-                    WallpaperService.wallpaperDirPath = text;
-                }
+                onAccepted: WallpaperService.wallpaperDirPath = text
+
                 IconButton {
                     icon: "document-open-folder"
                     onClicked: WallpaperService.folderDialog.open()
                 }
             }
 
-            Item {
-                Layout.fillHeight: true
+            Rows.Header {
+                text: "Transitions"
+            }
+
+            Rows.Switch {
+                Layout.fillWidth: true
+                text: "Enable all transitions"
+                checked: WallpaperService.enabledTransitionNames.length
+                    === WallpaperService.transitionCount
+                onToggle: WallpaperService.setAllTransitionsEnabled(
+                    WallpaperService.enabledTransitionNames.length
+                        !== WallpaperService.transitionCount
+                )
+            }
+
+            Repeater {
+                model: WallpaperService.transitionCount
+
+                delegate: Rows.Switch {
+                    required property int index
+
+                    Layout.fillWidth: true
+                    text: WallpaperService.transitionNames[index]
+                    checked: WallpaperService.isTransitionEnabled(index)
+                    onToggle: WallpaperService.setTransitionEnabled(
+                        index,
+                        !WallpaperService.isTransitionEnabled(index)
+                    )
+                }
             }
         }
     }
