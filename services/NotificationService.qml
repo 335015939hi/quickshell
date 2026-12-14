@@ -233,6 +233,31 @@ Singleton {
         persistenceSupported: true
 
         onNotification: notification => {
+            // Notify can replace an existing notification. Quickshell updates
+            // the same Notification object and emits it again; keep its
+            // existing entry instead of creating a duplicate and adding a
+            // second closed-signal handler.
+            const existing = root.findEntry(notification);
+            if (existing) {
+                if (existing.deleted)
+                    return;
+
+                if (!existing.unread) {
+                    existing.unread = true;
+                    root.unreadCount++;
+                }
+
+                root.removePopup(existing);
+                root.centerNotifications = root.removeFromModel(root.centerNotifications, existing);
+
+                if (root.suspendNotificationPopup > 0)
+                    root.centerNotifications = [existing].concat(root.centerNotifications);
+                else
+                    root.addPopup(existing);
+
+                return;
+            }
+
             notification.tracked = true;
 
             const entry = entryComponent.createObject(root, {
