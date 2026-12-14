@@ -130,13 +130,20 @@ void main() {
         tileColor = texture(toSource, clamp(sourceUv, vec2(0.001), vec2(0.999)));
     }
 
+    // Do not remap each tile's texture as soon as its angle becomes nonzero.
+    // That creates hairline seams while the cards still look stationary.
+    // Blend in the per-tile mapping only once the flip is visibly underway.
+    float tileActivation = smoothstep(0.02, 0.20, tileProgress);
+    tileColor = mix(oldColor, tileColor, tileActivation);
+
     // Simple directional lighting makes the cards read as physical surfaces.
     // Keep the face normal continuous as the card passes edge-on and turns
     // around; only the horizontal component changes with the rotation.
     vec3 normal = normalize(vec3(sine, 0.0, abs(cosine)));
     vec3 lightDirection = normalize(vec3(-0.38, 0.48, 0.80));
     float diffuse = max(dot(normal, lightDirection), 0.0);
-    float lighting = mix(1.0, 0.76 + 0.24 * diffuse, rotationAmount);
+    float shadingAmount = rotationAmount * tileActivation;
+    float lighting = mix(1.0, 0.76 + 0.24 * diffuse, shadingAmount);
 
     // Slightly darken the card edges and show a narrow edge highlight while
     // the tiles are close to edge-on.
@@ -144,13 +151,13 @@ void main() {
         smoothstep(0.40, 0.50, abs(tileX)),
         smoothstep(0.43, 0.50, abs(screenLocal.y))
     );
-    tileColor.rgb *= 1.0 - tileEdge * rotationAmount * 0.12;
+    tileColor.rgb *= 1.0 - tileEdge * shadingAmount * 0.12;
 
     float edgeOn = pow(1.0 - abs(cosine), 10.0);
     tileColor.rgb = mix(
         tileColor.rgb,
         matugenOnSurface.rgb,
-        edgeOn * rotationAmount * 0.16
+        edgeOn * shadingAmount * 0.16
     );
     tileColor.rgb *= lighting;
 
