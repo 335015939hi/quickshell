@@ -77,5 +77,16 @@ PageView {
             text: MiscConfig.shutdownCmd
             onAccepted: MiscConfig.shutdownCmd = text
         }
+
+        Rows.Header {
+            text: "Other"
+        }
+        Rows.Row {
+            Text {
+                text: "Clear shader cache"
+                color: Matugen.on_surface
+            }
+            onClicked: Quickshell.execDetached(["rm", "-r", ShaderService.cacheDirectory])
+        }
     }
 }
