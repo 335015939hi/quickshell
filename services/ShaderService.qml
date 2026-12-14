@@ -48,7 +48,12 @@ Singleton {
         "watercolor",
         "speed-lines",
         "flip-tiles",
-        "petals"
+        "petals",
+        "shatter",
+        "smoke-dissolve",
+        "particle-swarm",
+        "topographic-reveal",
+        "frost-melt"
     ]
 
     property int status: idle
