@@ -15,6 +15,10 @@ PanelWindow {
     property bool showBrightness: false
     property bool showVolume: false
 
+    // BrightnessService.brightnessValue stays -1 until its first successful
+    // hardware read, so the OSD can ignore that initial value.
+    property int previousBrightnessValue: BrightnessService.brightnessValue
+
     implicitWidth: 500
     property real contentHeight: 0
     implicitHeight: root.contentHeight
@@ -161,6 +165,13 @@ PanelWindow {
         target: BrightnessService
 
         function onBrightnessValueChanged() {
+            if (root.previousBrightnessValue < 0) {
+                root.previousBrightnessValue = BrightnessService.brightnessValue;
+                return;
+            }
+
+            root.previousBrightnessValue = BrightnessService.brightnessValue;
+
             if (Globals.suspendBrightnessChangePopup <= 0) {
                 root.showBrightness = true;
                 root.expanded = true;

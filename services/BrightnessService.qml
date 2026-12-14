@@ -23,6 +23,8 @@ Singleton {
                 // brightnessctl -m: device,class,current,percentage,max
                 let p = Number(fields[3].replace("%", ""));
                 if (Number.isFinite(p)) {
+                    // Let observers distinguish the first hardware read from
+                    // an actual brightness adjustment.
                     root.brightnessValue = p;
                 } else {
                     console.warn("Failed to read brightness:", text);
