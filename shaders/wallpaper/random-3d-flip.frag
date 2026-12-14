@@ -136,45 +136,11 @@ void main() {
     float tileActivation = smoothstep(0.04, 0.12, tileProgress);
     tileColor = mix(oldColor, tileColor, tileActivation);
 
-    // Simple directional lighting makes the cards read as physical surfaces.
-    // Keep the face normal continuous as the card passes edge-on and turns
-    // around; only the horizontal component changes with the rotation.
-    vec3 normal = normalize(vec3(sine, 0.0, abs(cosine)));
-    vec3 lightDirection = normalize(vec3(-0.38, 0.48, 0.80));
-    float diffuse = max(dot(normal, lightDirection), 0.0);
-    float shadingAmount = rotationAmount * tileActivation;
-    float lighting = mix(1.0, 0.76 + 0.24 * diffuse, shadingAmount);
-
-    // Slightly darken the card edges and show a narrow edge highlight while
-    // the tiles are close to edge-on.
-    float tileEdge = max(
-        smoothstep(0.40, 0.50, abs(tileX)),
-        smoothstep(0.43, 0.50, abs(screenLocal.y))
-    );
-    tileColor.rgb *= 1.0 - tileEdge * shadingAmount * 0.12;
-
-    float edgeOn = pow(1.0 - abs(cosine), 10.0);
-    tileColor.rgb = mix(
-        tileColor.rgb,
-        matugenOnSurface.rgb,
-        edgeOn * shadingAmount * 0.16
-    );
-    tileColor.rgb *= lighting;
-
-    // The destination wallpaper is the layer behind the rotating cards.
+    // Keep source colors unchanged. The perspective distortion, back-face
+    // sampling and exposed destination gaps provide the 3D cue; per-face
+    // lighting and edge shadows alter the wallpaper's overall exposure and
+    // cause a visible dark-to-light pulse over the course of the transition.
     vec3 color = mix(newColor.rgb, tileColor.rgb, cardCoverage);
-
-    // A soft moving shadow gives the gaps a little depth without leaving
-    // dark seams once the cards have settled.
-    float distanceToEdge = min(
-        abs(screenLocal.x - edgeMin),
-        abs(screenLocal.x - edgeMax)
-    );
-    float edgeShadow = exp(-distanceToEdge * 55.0)
-        * (1.0 - cardCoverage)
-        * rotationAmount
-        * 0.18;
-    color *= 1.0 - edgeShadow;
 
     fragColor = vec4(color, mix(newColor.a, tileColor.a, cardCoverage))
         * qt_Opacity;
