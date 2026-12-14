@@ -19,15 +19,8 @@ Singleton {
     property alias outputDevices: outputDeviceModel
     property alias audioDevices: audioDeviceModel
 
-    property string outputDirectory: {
-        const saved = Config.read("screenrecord-output-dir");
-
-        return saved ? String(saved) : (Quickshell.env("HOME") || "/tmp") + "/Videos";
-    }
-
-    onOutputDirectoryChanged: {
-        Config.write("screenrecord-output-dir", outputDirectory);
-    }
+    property string outputDirectory: (Quickshell.env("HOME") || "/tmp") + "/Videos"
+    onOutputDirectoryChanged: Config.write("screenrecord-output-dir", outputDirectory)
 
     property int fps: 60
 
@@ -425,6 +418,10 @@ Singleton {
     // ---------------------------------------------------------
 
     Component.onCompleted: {
+        let x;
+        x = Config.read("screenrecord-output-dir");
+        outputDirectory = x === undefined ? outputDirectory : x;
+
         syncOutputDevices();
 
         if (Pipewire.ready)
