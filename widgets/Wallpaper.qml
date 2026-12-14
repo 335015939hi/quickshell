@@ -42,6 +42,10 @@ Rectangle {
         slideTogetherLeft.stop();
         zoomThroughAnimation.stop();
         shaderAnimation.stop();
+        shaderWarmupTimer.stop();
+        shaderHandoffAnimation.stop();
+        shaderHandoff = false;
+        shaderHandoffProgress = 0;
         shaderRunning = false;
     }
 
@@ -98,8 +102,21 @@ Rectangle {
     function startTransition() {
         if (!waitingForImage)
             return;
-        waitingForImage = false;
 
+        // ShaderEffectSource must not capture an outgoing Image that is still
+        // decoding. Otherwise the first rendered frames can contain stale or
+        // partially updated image data.
+        if (shaderTransitionSelected && outgoingSource !== "" &&
+            outgoingImage.status !== Image.Ready) {
+            if (outgoingImage.status === Image.Error) {
+                waitingForImage = false;
+                incomingImage.opacity = 0;
+                fadeAnimation.start();
+            }
+            return;
+        }
+
+        waitingForImage = false;
         WallpaperService.logTransition(activeTransition);
 
         //switch (-1) {
@@ -165,17 +182,36 @@ Rectangle {
     function startShaderTransition() {
         waitingForShader = false;
         shaderProgress = 0;
-        // ShaderEffectSource renders its sourceItem as an opaque root item,
-        // so it remains usable while hidden in the normal scene.
+        shaderHandoff = false;
+        shaderHandoffProgress = 0;
+
+        // Activate the effect at its exact first-frame state before advancing
+        // progress. This gives the scene graph time to populate both textures.
         shaderRunning = true;
-        shaderAnimation.start();
+        shaderWarmupTimer.start();
     }
 
-    // Remove the outgoing image after the animation.
+    function beginShaderHandoff() {
+        if (!shaderRunning || shaderHandoff)
+            return;
+
+        // Hold the exact destination frame while the shader layer is blended
+        // into the regular Image item. This avoids a one-frame brightness pop
+        // when the shader-captured texture is replaced by direct image output.
+        shaderProgress = 1.0;
+        shaderHandoff = true;
+        shaderHandoffProgress = 0;
+        shaderHandoffAnimation.start();
+    }
+
+    // Remove the outgoing image after the animation and its visual handoff.
     function finishTransition() {
         waitingForImage = false;
         waitingForShader = false;
+        shaderWarmupTimer.stop();
         shaderRunning = false;
+        shaderHandoff = false;
+        shaderHandoffProgress = 0;
 
         outgoingSource = "";
 
@@ -203,6 +239,8 @@ Rectangle {
 
     property bool waitingForShader: false
     property bool shaderRunning: false
+    property bool shaderHandoff: false
+    property real shaderHandoffProgress: 0
     property real shaderProgress: 0
 
     Connections {
@@ -241,6 +279,13 @@ Rectangle {
         sourceSize: WallpaperService.maxWallpaperSourceSize
 
         visible: root.outgoingSource !== ""
+
+        onStatusChanged: {
+            if (!root.waitingForImage || !root.shaderTransitionSelected)
+                return;
+            if (status === Image.Ready || status === Image.Error)
+                root.startTransition();
+        }
 
         z: 0
     }
@@ -293,7 +338,7 @@ Rectangle {
         id: outgoingTexture
         anchors.fill: parent
         sourceItem: root.shaderRunning ? outgoingImage : null
-        hideSource: root.shaderRunning
+        hideSource: root.shaderRunning && !root.shaderHandoff
         live: true
         visible: false
     }
@@ -302,7 +347,7 @@ Rectangle {
         id: incomingTexture
         anchors.fill: parent
         sourceItem: root.shaderRunning ? incomingImage : null
-        hideSource: root.shaderRunning
+        hideSource: root.shaderRunning && !root.shaderHandoff
         live: true
         visible: false
     }
@@ -312,6 +357,7 @@ Rectangle {
 
         anchors.fill: parent
         z: 2
+        opacity: 1.0 - root.shaderHandoffProgress
         active: root.shaderRunning && !!ShaderService.compiledShaders[WallpaperService.shaderKeyForTransition(root.activeTransition)]
 
         sourceComponent: Component {
@@ -384,6 +430,44 @@ Rectangle {
         to: 1
         duration: root.transitionDuration
         easing.type: Easing.InOutCubic
+        onFinished: root.beginShaderHandoff()
+    }
+
+    // Give ShaderEffectSource and the ShaderEffect one frame to initialize
+    // at progress 0 before the actual animation starts.
+    Timer {
+        id: shaderWarmupTimer
+        interval: 50
+        repeat: false
+        onTriggered: {
+            if (root.shaderRunning && !root.shaderHandoff)
+                shaderAnimation.start();
+        }
+    }
+
+    // Crossfade from the shader's exact destination frame to the ordinary
+    // incoming Image. The image is unhidden behind the shader during this.
+    ParallelAnimation {
+        id: shaderHandoffAnimation
+
+        NumberAnimation {
+            target: root
+            property: "shaderHandoffProgress"
+            from: 0
+            to: 1
+            duration: 160
+            easing.type: Easing.OutCubic
+        }
+
+        NumberAnimation {
+            target: incomingImage
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: 160
+            easing.type: Easing.OutCubic
+        }
+
         onFinished: root.finishTransition()
     }
 
