@@ -36,7 +36,9 @@ Singleton {
                 root.lastTimeIndex = 0;
 
             root.restartCaffeineInhibitor();
+            root.scheduleCaffeineExpiry();
         } else {
+            caffeineTimer.stop();
             caffineInhibitor.running = false;
             root.lastTimeIndex = -1;
             root.caffeineTimeTarget = 0;
@@ -75,38 +77,36 @@ Singleton {
             root.caffeineEnabled = true;
     }
 
-    onCaffeineTimeTargetChanged: {
-        if (caffeineTimer.running) {
-            caffeineTimer.almostThere = root.caffeineGetSecondsLeft() <= 60;
-
-            caffeineTimer.restart();
+    function scheduleCaffeineExpiry() {
+        if (!root.caffeineEnabled || root.caffeineTimeTarget <= 0) {
+            caffeineTimer.stop();
+            return;
         }
+
+        const remaining = root.caffeineTimeTarget - Date.now();
+
+        if (remaining <= 0) {
+            root.caffeineEnabled = false;
+            return;
+        }
+
+        caffeineTimer.interval = Math.ceil(remaining);
+        caffeineTimer.restart();
+    }
+
+    onCaffeineTimeTargetChanged: {
+        root.scheduleCaffeineExpiry();
     }
 
     Timer {
         id: caffeineTimer
 
-        property bool almostThere: true
-
-        interval: almostThere ? 1000 : 30000
-        running: root.caffeineEnabled && root.caffeineTimeTarget > 0
-        repeat: true
-
-        onRunningChanged: {
-            if (running) {
-                caffeineTimer.almostThere = root.caffeineGetSecondsLeft() <= 60;
-            }
-        }
+        repeat: false
+        timerType: Qt.PreciseTimer
 
         onTriggered: {
-            const secondsLeft = root.caffeineGetSecondsLeft();
-
-            if (secondsLeft === 0) {
-                root.caffeineEnabled = false;
-                return;
-            }
-
-            caffeineTimer.almostThere = secondsLeft <= 60;
+            // Recheck the deadline in case the system clock changed.
+            root.scheduleCaffeineExpiry();
         }
     }
 
