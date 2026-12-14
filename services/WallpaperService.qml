@@ -22,6 +22,8 @@ Singleton {
     property int transitionId: 0
     property int transitionDuration: Globals.animationTime * 16
     property string wallpaperDirPath: ""
+    property var _wallpaperList: []
+    property string wallpaperScanError: ""
 
     // Transition preferences are persisted as a JSON string because Config
     // intentionally stores only scalar values. Unknown names are retained so
@@ -120,6 +122,24 @@ Singleton {
         }
     }
 
+    Process {
+        id: wallpaperScanner
+        command: ["find", "-L", root.wallpaperDirPath, "-maxdepth", "1", "-type", "f"]
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root._wallpaperList = root._parseWallpaperFiles(text);
+                root.wallpaperScanError = "";
+            }
+        }
+
+        stderr: StdioCollector {
+            onStreamFinished: {
+                root.wallpaperScanError = text.trim();
+            }
+        }
+    }
+
     function chooseTransition(): void {
         const enabled = [];
         for (let i = 0; i < root.transitionCount; ++i) {
@@ -152,6 +172,8 @@ Singleton {
 
     onWallpaperDirPathChanged: {
         Config.write("wallpaper-directory", root.wallpaperDirPath);
+        if (root._initialized)
+            root._scanWallpapers();
     }
 
     Component.onCompleted: {
@@ -176,9 +198,34 @@ Singleton {
         root.wallpaperDirPath = x === undefined ? (Quickshell.env("HOME") || "") + "/Pictures/wallpapers" : x;
 
         root._initialized = true;
+        root._scanWallpapers();
     }
 
     // Public API
+    function listWallpapers(): var {
+        return root._wallpaperList.slice();
+    }
+
+    function _parseWallpaperFiles(output: string): var {
+        const extensions = ["avif", "bmp", "gif", "jpeg", "jpg", "jxl", "png", "svg", "tif", "tiff", "webp"];
+        const files = output.split("\n").map(path => path.replace(/\r$/, "")).filter(path => path.length > 0).filter(path => {
+            const name = path.split("/").pop();
+            const dot = name.lastIndexOf(".");
+            return dot >= 0 && extensions.includes(name.slice(dot + 1).toLowerCase());
+        });
+        files.sort((a, b) => a.localeCompare(b, undefined, {
+            numeric: true,
+            sensitivity: "base"
+        }));
+        return files;
+    }
+
+    function _scanWallpapers(): void {
+        root.wallpaperScanError = "";
+        wallpaperScanner.running = false;
+        wallpaperScanner.running = true;
+    }
+
     function setWallpaper(path: string): void {
         root.currentWallpaper = path;
     }

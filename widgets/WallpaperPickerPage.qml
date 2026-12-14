@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import QtQuick.Controls
 import Quickshell
-import Quickshell.Io
 import qs
 import qs.services
 
@@ -17,28 +16,13 @@ PageView {
 
     readonly property int columnCount: Math.max(1, cardsPerRow)
 
-    property var wallpapers: []
-    property string scanError: ""
+    property var wallpapers: WallpaperService.listWallpapers()
+    property string scanError: WallpaperService.wallpaperScanError
 
     property var grid: null
 
     function imageUrl(path) {
         return "file://" + path.split("/").map(part => encodeURIComponent(part)).join("/");
-    }
-
-    function parseFiles(output) {
-        const extensions = ["avif", "bmp", "gif", "jpeg", "jpg", "jxl", "png", "svg", "tif", "tiff", "webp"];
-        const files = output.split("\n").map(path => path.replace(/\r$/, "")).filter(path => path.length > 0).filter(path => {
-            const name = path.split("/").pop();
-            const dot = name.lastIndexOf(".");
-            return dot >= 0 && extensions.includes(name.slice(dot + 1).toLowerCase());
-        });
-        files.sort((a, b) => a.localeCompare(b, undefined, {
-                numeric: true,
-                sensitivity: "base"
-            }));
-        wallpapers = files;
-        scanError = "";
     }
 
     function select(index) {
@@ -77,26 +61,6 @@ PageView {
             Layout.fillHeight: true
             Layout.fillWidth: true
             spacing: Globals.spacing
-
-            Process {
-                id: scanner
-                command: ["find", "-L", WallpaperService.wallpaperDirPath, "-maxdepth", "1", "-type", "f"]
-                running: true
-                stdout: StdioCollector {
-                    onStreamFinished: root.parseFiles(text)
-                }
-                stderr: StdioCollector {
-                    onStreamFinished: root.scanError = text.trim()
-                }
-            }
-
-            Connections {
-                target: WallpaperService
-                function onWallpaperDirPathChanged() {
-                    scanner.running = false;
-                    scanner.running = true;
-                }
-            }
 
             StackView.onActivated: {
                 root.focusGrid();
