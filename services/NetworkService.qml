@@ -231,7 +231,7 @@ Singleton {
                     console.warn("Failed to parse connection ID:", output);
                 }
                 root.refreshStage = 2;
-                root.refresh();
+                root.refresh(true);
             }
         }
     }
