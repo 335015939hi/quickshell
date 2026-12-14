@@ -91,6 +91,7 @@ PageView {
             Layout.fillWidth: true
             height: 50
             placeholderText: "Search"
+            icon: "search-symbolic"
         }
         ScrollView {
             id: scrollView

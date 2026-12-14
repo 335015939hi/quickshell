@@ -94,9 +94,10 @@ Row {
             }
         }
 
-        Image {
+        Icon {
             visible: root.icon.length > 0
 
+            anchors.left: parent.left
             anchors.leftMargin: root.horizontalPadding
             anchors.verticalCenter: parent.verticalCenter
 
@@ -104,8 +105,6 @@ Row {
             height: root.iconSize
 
             source: visible ? Quickshell.iconPath(root.icon) : ""
-            sourceSize: Qt.size(root.iconSize, root.iconSize)
-            fillMode: Image.PreserveAspectFit
             asynchronous: true
         }
 
