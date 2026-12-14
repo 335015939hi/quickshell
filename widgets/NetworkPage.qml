@@ -69,7 +69,7 @@ PageView {
                 target: Networking
 
                 function onWifiEnabledChanged() {
-                    controlsRoot.setWifiScanning(root.visible);
+                    controlsRoot.setWifiScanning(controlsRoot.visible);
                 }
             }
 
