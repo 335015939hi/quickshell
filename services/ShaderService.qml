@@ -26,7 +26,7 @@ Singleton {
     signal compilationFinished(string shaderKey, bool success)
 
     function outputPath(shaderKey: string): string {
-        return cacheDirectory + "/" + encodeURIComponent(shaderKey) + ".qsb";
+        return cacheDirectory + "/" + shaderKey + ".qsb";
     }
 
     function shaderStatus(shaderKey: string): int {
@@ -39,9 +39,12 @@ Singleton {
     }
 
     function ensureCompiled(shaderKey: string, sourcePath: string): bool {
-        if (typeof shaderKey !== "string" || shaderKey.length === 0
+        // Keys are also cache filenames, so restrict them to safe filename
+        // characters. Callers can namespace keys with hyphens or underscores.
+        if (typeof shaderKey !== "string"
+                || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(shaderKey)
                 || typeof sourcePath !== "string" || sourcePath.length === 0) {
-            console.warn("ShaderService: ensureCompiled requires a key and source path");
+            console.warn("ShaderService: ensureCompiled requires a safe key and source path");
             return false;
         }
 
