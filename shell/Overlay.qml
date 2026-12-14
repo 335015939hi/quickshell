@@ -15,8 +15,8 @@ PanelWindow {
     property bool showBrightness: false
     property bool showVolume: false
 
-    // The first valid brightness value is the initial hardware read, not
-    // a user adjustment. Keep this bookkeeping local to the OSD.
+    // BrightnessService.brightnessValue stays -1 until its first successful
+    // hardware read, so the OSD can ignore that initial value.
     property int previousBrightnessValue: BrightnessService.brightnessValue
 
     implicitWidth: 500
@@ -165,12 +165,12 @@ PanelWindow {
         target: BrightnessService
 
         function onBrightnessValueChanged() {
-            const previousValue = root.previousBrightnessValue;
-            root.previousBrightnessValue = BrightnessService.brightnessValue;
-
-            // -1 means no valid hardware value has been read yet.
-            if (previousValue < 0)
+            if (root.previousBrightnessValue < 0) {
+                root.previousBrightnessValue = BrightnessService.brightnessValue;
                 return;
+            }
+
+            root.previousBrightnessValue = BrightnessService.brightnessValue;
 
             if (Globals.suspendBrightnessChangePopup <= 0) {
                 root.showBrightness = true;
