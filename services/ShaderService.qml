@@ -46,9 +46,10 @@ Singleton {
             return false;
         }
 
-        if (isCompiled(shaderKey))
-            return true;
-
+        // Always ask the compiler wrapper to check source/output timestamps.
+        // A shader may already be cached in memory while its .frag file has
+        // changed during a Quickshell configuration reload. Returning true
+        // here would keep using the stale .qsb indefinitely.
         if (compilingKey === shaderKey || pendingCompilations.some(job => job.key === shaderKey))
             return false;
 
