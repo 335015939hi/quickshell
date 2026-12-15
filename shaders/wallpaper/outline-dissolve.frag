@@ -19,6 +19,7 @@ layout(binding = 1) uniform sampler2D fromSource;
 layout(binding = 2) uniform sampler2D toSource;
 
 const float PI = 3.14159265359;
+const float OUTLINE_PHASE_END = 0.36;
 
 float smootherstep01(float x) {
     x = clamp(x, 0.0, 1.0);
@@ -57,20 +58,24 @@ float luminance(vec3 color) {
     return dot(color, vec3(0.2126, 0.7152, 0.0722));
 }
 
-// A simple luminance-gradient edge detector over the incoming wallpaper.
+// Sobel edge detection gives the trace enough detail to finish outlining
+// low-contrast shapes as well as strong edges.
 float destinationOutline(vec2 uv) {
-    vec2 texel = 1.35 / max(resolution, vec2(1.0));
-    float left = luminance(texture(toSource,
-        clamp(uv - vec2(texel.x, 0.0), 0.0, 1.0)).rgb);
-    float right = luminance(texture(toSource,
-        clamp(uv + vec2(texel.x, 0.0), 0.0, 1.0)).rgb);
-    float up = luminance(texture(toSource,
-        clamp(uv - vec2(0.0, texel.y), 0.0, 1.0)).rgb);
-    float down = luminance(texture(toSource,
-        clamp(uv + vec2(0.0, texel.y), 0.0, 1.0)).rgb);
+    vec2 texel = 1.0 / max(resolution, vec2(1.0));
 
-    float gradient = length(vec2(right - left, down - up));
-    return smoothstep(0.035, 0.17, gradient * 2.8);
+    float tl = luminance(texture(toSource, clamp(uv + texel * vec2(-1.0, -1.0), 0.0, 1.0)).rgb);
+    float tc = luminance(texture(toSource, clamp(uv + texel * vec2( 0.0, -1.0), 0.0, 1.0)).rgb);
+    float tr = luminance(texture(toSource, clamp(uv + texel * vec2( 1.0, -1.0), 0.0, 1.0)).rgb);
+    float ml = luminance(texture(toSource, clamp(uv + texel * vec2(-1.0,  0.0), 0.0, 1.0)).rgb);
+    float mr = luminance(texture(toSource, clamp(uv + texel * vec2( 1.0,  0.0), 0.0, 1.0)).rgb);
+    float bl = luminance(texture(toSource, clamp(uv + texel * vec2(-1.0,  1.0), 0.0, 1.0)).rgb);
+    float bc = luminance(texture(toSource, clamp(uv + texel * vec2( 0.0,  1.0), 0.0, 1.0)).rgb);
+    float br = luminance(texture(toSource, clamp(uv + texel * vec2( 1.0,  1.0), 0.0, 1.0)).rgb);
+
+    float gx = -tl - 2.0 * ml - bl + tr + 2.0 * mr + br;
+    float gy = -tl - 2.0 * tc - tr + bl + 2.0 * bc + br;
+    float strength = length(vec2(gx, gy)) * 0.25;
+    return smoothstep(0.018, 0.105, strength);
 }
 
 void main() {
@@ -88,29 +93,40 @@ void main() {
         return;
     }
 
-    // Phase 1: trace the incoming image's edges from a seeded, random side.
-    float outlineProgress = smootherstep01(rawProgress / 0.34);
+    // Sweep in aspect-corrected screen space. The support distance is the
+    // exact projection of the viewport corners, so every direction reaches
+    // the opposite edge instead of stopping short.
+    float aspect = resolution.x / max(resolution.y, 1.0);
     float angle = randomSeed * 2.0 * PI;
     vec2 direction = vec2(cos(angle), sin(angle));
-    float projectionExtent = 0.5 * (abs(direction.x) + abs(direction.y));
-    float sweepPosition = dot(uv - vec2(0.5), direction)
-        / max(projectionExtent, 0.0001) + 0.5;
-    float front = mix(-0.04, 1.04, outlineProgress);
-    float edgeWidth = 1.5 / max(min(resolution.x, resolution.y), 1.0);
-    float traced = 1.0 - smoothstep(
-        front - edgeWidth, front + edgeWidth, sweepPosition
-    );
+    vec2 screenPoint = (uv - 0.5) * vec2(aspect, 1.0);
+    float projectionExtent = 0.5 * (abs(direction.x) * aspect
+        + abs(direction.y));
+    float sweepPosition = (
+        dot(screenPoint, direction) + projectionExtent
+    ) / max(2.0 * projectionExtent, 0.0001);
+
+    float outlineProgress = smootherstep01(rawProgress / OUTLINE_PHASE_END);
+    float front = mix(-0.025, 1.025, outlineProgress);
+    float sweepWidth = 2.0 / max(min(resolution.x, resolution.y), 1.0)
+        / max(2.0 * projectionExtent, 0.0001);
+
+    // Explicitly complete the trace at the phase boundary. The following
+    // dissolve therefore always starts with the entire destination outline.
+    float traced = rawProgress >= OUTLINE_PHASE_END ? 1.0
+        : 1.0 - smoothstep(front - sweepWidth, front + sweepWidth, sweepPosition);
 
     float outline = destinationOutline(uv);
-    float outlineAmount = outline * traced * 0.94;
-    vec3 sketchedColor = mix(oldColor.rgb, matugenPrimary.rgb, outlineAmount);
-
-    // Phase 2: a plain organic noise dissolve. No contour bands or topographic
-    // height lines are drawn over the destination.
-    float dissolveProgress = smootherstep01(
-        clamp((rawProgress - 0.34) / 0.66, 0.0, 1.0)
+    vec3 sketchedColor = mix(
+        oldColor.rgb,
+        matugenPrimary.rgb,
+        outline * traced * 0.96
     );
-    float aspect = resolution.x / max(resolution.y, 1.0);
+
+    // Phase 2: organic noise dissolve, without topographic contour bands.
+    float dissolveProgress = smootherstep01(
+        (rawProgress - OUTLINE_PHASE_END) / (1.0 - OUTLINE_PHASE_END)
+    );
     vec2 noisePoint = uv * vec2(9.0 * aspect, 9.0)
         + vec2(randomSeed * 31.7, randomSeed * 13.1);
     float dissolveField = fbm(noisePoint);
