@@ -41,7 +41,10 @@ Slide {
             PageStack {
                 id: stack
                 anchors.fill: parent
-                initialPageView: HyprlandWorkspacePage {}
+                initialPageView: HyprlandWorkspacePage {
+                    onWindowActivated: root.expanded = false
+                    onWorkspaceActivated: root.expanded = false
+                }
                 onExit: root.expanded = false
             }
         }

@@ -5,22 +5,43 @@ import Quickshell.Hyprland
 import qs
 import qs.widgets.private as Private
 
-ColumnLayout {
+HoverArea {
     id: root
     required property var workspace
 
     property string hoveringOverString: ""
-    signal entered
-    signal exited
 
-    spacing: 8
+    signal workspaceActivated
+    signal windowActivated
 
-    Text {
-        id: wsName
-        Layout.alignment: Qt.AlignHCenter
-        text: workspace.name
-        color: workspace.focused ? Matugen.primary : Matugen.outline
-        Behavior on color {
+    //width: border.width
+    width: workspace.monitor.width * height / workspace.monitor.height
+
+    onEntered: {
+        root.hoveringOverString = Qt.binding(() => {
+            if (apps.window)
+                return "Workspace " + workspace.name + ": " + apps.window.title;
+            return "Workspace " + workspace.name;
+        });
+    }
+    onExited: {
+        root.hoveringOverString = "";
+    }
+    onClicked: root._click()
+    function _click() {
+        console.log("askdjhaskjhdka");
+        workspace.activate();
+        root.workspaceActivated();
+    }
+
+    Rectangle {
+        id: border
+        anchors.fill: parent
+        radius: root.radius
+        color: "transparent"
+        border.width: 2
+        border.color: workspace.focused ? Matugen.primary : Matugen.outline
+        Behavior on border.color {
             ColorAnimation {
                 duration: Globals.animationTime
                 easing.type: Easing.InOutCubic
@@ -28,32 +49,21 @@ ColumnLayout {
         }
     }
 
-    HoverArea {
-        id: hover
-        //height: parent.height - wsName.height - 2 * Globals.spacing
-        Layout.fillHeight: true
-        Layout.preferredWidth: workspace.monitor.width * height / workspace.monitor.height
+    ColumnLayout {
+        id: column
 
-        onEntered: {
-            root.hoveringOverString = Qt.binding(() => {
-                if (apps.window)
-                    return "Workspace " + workspace.name + ": " + apps.window.title;
-                return "Workspace " + workspace.name;
-            });
-            root.entered();
-        }
-        onExited: {
-            root.hoveringOverString = "";
-            root.exited();
-        }
+        anchors.centerIn: parent
+        width: parent.width - 2 * Globals.spacing
+        height: parent.height - 2 * Globals.spacing
 
-        Rectangle {
-            anchors.fill: parent
-            radius: parent.radius
-            color: "transparent"
-            border.width: 2
-            border.color: workspace.focused ? Matugen.primary : Matugen.outline
-            Behavior on border.color {
+        spacing: Globals.spacing
+
+        Text {
+            id: wsName
+            Layout.alignment: Qt.AlignHCenter
+            text: workspace.name
+            color: workspace.focused ? Matugen.primary : Matugen.outline
+            Behavior on color {
                 ColorAnimation {
                     duration: Globals.animationTime
                     easing.type: Easing.InOutCubic
@@ -63,67 +73,77 @@ ColumnLayout {
 
         ScrollView {
             id: windowView
-
-            anchors.fill: parent
-            anchors.margins: Globals.spacing
+            Layout.fillWidth: true
+            Layout.fillHeight: true
 
             clip: true
 
             contentWidth: availableWidth
-            contentHeight: grid.height
 
             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
             ScrollBar.vertical.policy: grid.height > windowView.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
-
-            GridLayout {
-                id: grid
-
+            Item {
                 width: windowView.availableWidth
+                height: grid.height
+                implicitWidth: width
+                implicitHeight: height
+                MouseArea {
+                    anchors.fill: parent
+                    z: -1
 
-                columnSpacing: Globals.spacing / 2
-                rowSpacing: Globals.spacing / 2
+                    onClicked: root._click()
+                }
 
-                // Maximum columns while respecting the minimum cell width.
-                readonly property int maxColumns: Math.max(1, Math.floor((width + columnSpacing) / (apps.minimumCell + columnSpacing)))
+                GridLayout {
+                    id: grid
 
-                // Prefer approximately square cells.
-                columns: apps.count > 0 ? Math.max(1, Math.min(apps.count, maxColumns, Math.ceil(Math.sqrt(apps.count * width / Math.max(1, windowView.height))))) : 1
+                    width: windowView.availableWidth
 
-                readonly property int rowCount: apps.count > 0 ? Math.ceil(apps.count / columns) : 0
+                    columnSpacing: 0// Globals.spacing / 2
+                    rowSpacing: 0//Globals.spacing / 2
 
-                readonly property real cellWidth: (width - (columns - 1) * columnSpacing) / columns
-                readonly property real cellHeight: rowCount > 0 ? (height - (rowCount - 1) * rowSpacing) / rowCount : 0
+                    // Maximum columns while respecting the minimum cell width.
+                    readonly property int maxColumns: Math.max(1, Math.floor((width + columnSpacing) / (apps.minimumCell + columnSpacing)))
 
-                // Grow to fill the viewport, but never shrink below
-                // the minimum height required by the rows.
-                height: Math.max(hover.height - 2 * Globals.spacing, rowCount * apps.minimumCell + Math.max(0, rowCount - 1) * rowSpacing)
+                    // Prefer approximately square cells.
+                    columns: apps.count > 0 ? Math.max(1, Math.min(apps.count, maxColumns, Math.ceil(Math.sqrt(apps.count * width / Math.max(1, windowView.height))))) : 1
 
-                Private.Windows {
-                    id: apps
+                    readonly property int rowCount: apps.count > 0 ? Math.ceil(apps.count / columns) : 0
 
-                    windows: workspace.toplevels
-                    cellSize: Math.min(grid.cellWidth, grid.cellHeight)
+                    readonly property real cellWidth: (width - (columns - 1) * columnSpacing) / columns
+                    readonly property real cellHeight: rowCount > 0 ? (height - (rowCount - 1) * rowSpacing) / rowCount : 0
 
-                    iconSize: Math.max(16, Math.min(48, Math.min(grid.cellWidth, grid.cellHeight) * 0.45))
+                    // Grow to fill the viewport, but never shrink below
+                    // the minimum height required by the rows.
+                    height: Math.max(windowView.height - 2 * Globals.spacing, rowCount * apps.minimumCell + Math.max(0, rowCount - 1) * rowSpacing)
 
-                    onClicked: {
-                        const address = window.address;
-                        if (!address)
-                            return;
+                    Private.Windows {
+                        id: apps
 
-                        if (workspace.focused) {
-                            Hyprland.dispatch(`hl.dsp.window.move({
+                        windows: workspace.toplevels
+                        cellSize: Math.min(grid.cellWidth, grid.cellHeight)
+
+                        iconSize: Math.max(16, Math.min(48, Math.min(grid.cellWidth, grid.cellHeight) * 0.45))
+
+                        onClicked: {
+                            const address = window.address;
+                            if (!address)
+                                return;
+
+                            if (workspace.focused) {
+                                Hyprland.dispatch(`hl.dsp.window.move({
                         workspace = 'special:special',
                         window = 'address:0x${address}',
                         follow = false
                     })`);
-                        } else {
-                            Hyprland.dispatch(`hl.dsp.focus({ window = 'address:0x${address}' })`);
+                            } else {
+                                Hyprland.dispatch(`hl.dsp.focus({ window = 'address:0x${address}' })`);
+                                root.windowActivated();
+                            }
                         }
                     }
                 }
             }
         }
-        onClicked: workspace.activate()
     }
 }

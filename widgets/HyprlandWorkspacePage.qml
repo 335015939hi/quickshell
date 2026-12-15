@@ -10,6 +10,9 @@ import qs.widgets.private as Private
 PageView {
     id: root
 
+    signal workspaceActivated
+    signal windowActivated
+
     title: ""
     component: ColumnLayout {
 
@@ -49,6 +52,7 @@ PageView {
                 model: Hyprland.workspaces.values.filter(w => {
                     return w.monitor && w.monitor == Hyprland.focusedMonitor && !w.name.startsWith("special:");
                 })
+
                 delegate: Private.Workspace {
                     required property var modelData
                     workspace: modelData
@@ -57,6 +61,8 @@ PageView {
                     onEntered: root.title = Qt.binding(() => {
                         return hoveringOverString;
                     })
+                    onWindowActivated: root.windowActivated()
+                    onWorkspaceActivated: root.workspaceActivated()
                 }
             }
         }
