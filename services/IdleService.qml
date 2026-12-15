@@ -136,12 +136,8 @@ Singleton {
         caffineInhibitor.exec(root.buildCaffeineInhibitorCommand());
     }
 
-    onBlockWhatChanged: {
-        root.restartCaffeineInhibitor();
-    }
-
+    onBlockWhatChanged: root.restartCaffeineInhibitor()
     onBlockSleepChanged: Config.write("caffeine-sleep", blockSleep)
-
     onBlockLidSwitchChanged: Config.write("caffeine-lidswitch", blockLidSwitch)
 
     Process {
@@ -157,31 +153,31 @@ Singleton {
     property int idleSleepS: 60 * 30
     property int idleDisplayoffWhenLockedS: 60 * 15
     property int idleDisplayoffS: 60 * 10.5
+    property bool lockWhenSleep: true
 
     readonly property int currentIdleDisplayoffS: Globals.screenLocked ? idleDisplayoffWhenLockedS : idleDisplayoffS
-
     readonly property int currentIdleSleepS: Globals.screenLocked ? idleSleepWhenLockedS : idleSleepS
 
+    onLockWhenSleepChanged: {
+        Config.write("idle-lock-when-sleep", lockWhenSleep);
+        root.swayidleRefresh();
+    }
     onIdleLockSChanged: {
         Config.write("idle-lock-s", idleLockS);
         root.swayidleRefresh();
     }
-
     onIdleSleepWhenLockedSChanged: {
         Config.write("idle-sleep-locked-s", idleSleepWhenLockedS);
         root.swayidleRefresh();
     }
-
     onIdleSleepSChanged: {
         Config.write("idle-sleep-s", idleSleepS);
         root.swayidleRefresh();
     }
-
     onIdleDisplayoffWhenLockedSChanged: {
         Config.write("idle-displayoff-locked-s", idleDisplayoffWhenLockedS);
         root.swayidleRefresh();
     }
-
     onIdleDisplayoffSChanged: {
         Config.write("idle-displayoff-s", idleDisplayoffS);
         root.swayidleRefresh();
@@ -234,16 +230,17 @@ Singleton {
             // Suspend the computer.
             root.appendTimeout(args, root.currentIdleSleepS, root.shellCommand(MiscConfig.sleepCmd));
         }
-        // Lock requests from logind.
-        args.push("lock", root.shellCommand(MiscConfig.lockCmd));
-        // Make sure displays are on after unlocking.
-        args.push("unlock", root.shellCommand(root.monitorOnCmd));
-        // Lock before system sleep if not already locked.
-        // Run the lock command in the background, then wait
-        // three seconds. swayidle -w waits for this shell.
-        const beforeSleepCommand = locked ? "true" : root.shellCommand(MiscConfig.lockCmd) + " & sleep 3";
-
-        args.push("before-sleep", beforeSleepCommand);
+        if (lockWhenSleep) {
+            // Lock requests from logind.
+            args.push("lock", root.shellCommand(MiscConfig.lockCmd));
+            // Make sure displays are on after unlocking.
+            args.push("unlock", root.shellCommand(root.monitorOnCmd));
+            // Lock before system sleep if not already locked.
+            // Run the lock command in the background, then wait
+            // three seconds. swayidle -w waits for this shell.
+            const beforeSleepCommand = locked ? "true" : root.shellCommand(MiscConfig.lockCmd) + " & sleep 3";
+            args.push("before-sleep", beforeSleepCommand);
+        }
 
         // Restore displays after waking from suspend.
         args.push("after-resume", root.shellCommand(root.monitorOnCmd));
@@ -322,13 +319,17 @@ Singleton {
         root.idleDisplayoffWhenLockedS = root.readDuration("idle-displayoff-locked-s", root.idleDisplayoffWhenLockedS);
         root.idleDisplayoffS = root.readDuration("idle-displayoff-s", root.idleDisplayoffS);
 
-        const lid = Config.read("caffeine-lidswitch");
-        if (typeof lid === "boolean")
-            root.blockLidSwitch = lid;
+        let x;
+        x = Config.read("caffeine-lidswitch");
+        if (typeof x === "boolean")
+            root.blockLidSwitch = x;
 
-        const sleep = Config.read("caffeine-sleep");
-        if (typeof sleep === "boolean")
-            root.blockSleep = sleep;
+        x = Config.read("caffeine-sleep");
+        if (typeof x === "boolean")
+            root.blockSleep = x;
+
+        x = Config.read("idle-lock-when-sleep");
+        lockWhenSleep = x === undefined ? lockWhenSleep : x;
 
         root.swayidleRefresh();
     }

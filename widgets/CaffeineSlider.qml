@@ -104,7 +104,7 @@ ColumnLayout {
         }
     }
 
-    CaffeinePage {
+    IdleConfigPage {
         id: caffeinePage
     }
 }
