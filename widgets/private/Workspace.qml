@@ -120,7 +120,8 @@ HoverArea {
                     Private.Windows {
                         id: apps
 
-                        windows: workspace.toplevels
+                        windows: Hyprland.toplevels
+                        workspace: workspace
                         cellSize: Math.min(grid.cellWidth, grid.cellHeight)
 
                         iconSize: Math.max(16, Math.min(48, Math.min(grid.cellWidth, grid.cellHeight) * 0.45))
