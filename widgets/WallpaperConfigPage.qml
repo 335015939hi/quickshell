@@ -54,6 +54,13 @@ PageView {
             Rows.Header {
                 text: "Transitions"
             }
+            Rows.ConditionalContainer {
+                showing: WallpaperService.transitionType >= 0
+                Text {
+                    text: "Last transition: " + WallpaperService.transitionNames[WallpaperService.transitionType]
+                    color: Matugen.on_surface
+                }
+            }
 
             Rows.Switch {
                 Layout.fillWidth: true

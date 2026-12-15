@@ -14,6 +14,7 @@ Rectangle {
     clip: true
 
     height: showing ? col.implicitHeight : 0
+    visible: height > 0
 
     Behavior on height {
         NumberAnimation {

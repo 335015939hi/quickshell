@@ -12,13 +12,13 @@ Singleton {
 
     // Wallpaper transition catalog.
     readonly property int builtInTransitionCount: 9
-    readonly property var transitionNames: ["crossfade","slide-horizontal","slide-vertical","zoom","wipe-left-to-right","slide-together-right","slide-together-left","slide-together-up","slide-together-down","circular-reveal","noise-dissolve","vertical-blinds","ripple","pixel-dissolve","swirl","checkerboard","starburst","horizontal-blinds","luma-reveal","center-horizontal","center-vertical","random-tiles","matugen-ribbon","aurora-curtain","hex-mosaic","burn","kaleidoscope","rgb-split","shatter","outline-dissolve","random-3d-flip","cube-rotation","rack-focus","fracture","moire-interference","gravity","glassy-refraction","risograph","blueprint-morph"]
+    readonly property var transitionNames: ["crossfade", "slide-horizontal", "slide-vertical", "zoom", "wipe-left-to-right", "slide-together-right", "slide-together-left", "slide-together-up", "slide-together-down", "circular-reveal", "noise-dissolve", "vertical-blinds", "ripple", "pixel-dissolve", "swirl", "checkerboard", "starburst", "horizontal-blinds", "luma-reveal", "center-horizontal", "center-vertical", "random-tiles", "matugen-ribbon", "aurora-curtain", "hex-mosaic", "burn", "kaleidoscope", "rgb-split", "shatter", "outline-dissolve", "random-3d-flip", "cube-rotation", "rack-focus", "fracture", "moire-interference", "gravity", "glassy-refraction", "risograph", "blueprint-morph"]
     readonly property int transitionCount: transitionNames.length
 
     // Wallpaper state
     property string currentWallpaper: ""
     property string previousWallpaper: ""
-    property int transitionType: 0
+    property int transitionType: -1
     property int transitionId: 0
     property int transitionDuration: Globals.animationTime * 16
     property string wallpaperDirPath: ""
@@ -238,9 +238,9 @@ Singleton {
             return dot >= 0 && extensions.includes(name.slice(dot + 1).toLowerCase());
         });
         files.sort((a, b) => a.localeCompare(b, undefined, {
-            numeric: true,
-            sensitivity: "base"
-        }));
+                numeric: true,
+                sensitivity: "base"
+            }));
         return files;
     }
 
