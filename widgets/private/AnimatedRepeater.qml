@@ -57,23 +57,18 @@ Repeater {
     property int _nextFallbackKey: 0
     property var _delegateConnections: []
 
-    ListModel {
-        id: presentationModel
+    property ListModel _presentationModel: ListModel {
         dynamicRoles: true
     }
 
-    DelegateModel {
-        id: visualModel
-
-        model: presentationModel
+    property DelegateModel _visualModel: DelegateModel {
+        model: root._presentationModel
         delegate: root.delegate
     }
 
-    model: visualModel
+    model: root._visualModel
 
-    Component {
-        id: delegateConnectionComponent
-
+    property Component _delegateConnectionComponent: Component {
         Connections {
             property var delegateItem: null
 
@@ -125,8 +120,8 @@ Repeater {
     }
 
     function _findIndexByKey(key) {
-        for (let i = 0; i < presentationModel.count; ++i) {
-            if (presentationModel.get(i).arKey === key)
+        for (let i = 0; i < root._presentationModel.count; ++i) {
+            if (root._presentationModel.get(i).arKey === key)
                 return i;
         }
 
@@ -134,8 +129,8 @@ Repeater {
     }
 
     function _findExistingObjectKey(item) {
-        for (let i = 0; i < presentationModel.count; ++i) {
-            const row = presentationModel.get(i);
+        for (let i = 0; i < root._presentationModel.count; ++i) {
+            const row = root._presentationModel.get(i);
             if (row.modelData === item)
                 return row.arKey;
         }
@@ -230,13 +225,13 @@ Repeater {
 
         // Mark absent rows as exiting, but keep them in the visual model until
         // their own delegate reports that its exit animation has completed.
-        for (let i = 0; i < presentationModel.count; ++i) {
-            const row = presentationModel.get(i);
+        for (let i = 0; i < root._presentationModel.count; ++i) {
+            const row = root._presentationModel.get(i);
 
             if (!Object.prototype.hasOwnProperty.call(incomingKeys, row.arKey)
                     && !row.arExiting) {
-                presentationModel.setProperty(i, "arEntering", false);
-                presentationModel.setProperty(i, "arExiting", true);
+                root._presentationModel.setProperty(i, "arEntering", false);
+                root._presentationModel.setProperty(i, "arExiting", true);
             }
         }
 
@@ -249,7 +244,7 @@ Repeater {
             let index = _findIndexByKey(entry.key);
 
             if (index < 0) {
-                presentationModel.append({
+                root._presentationModel.append({
                     arKey: entry.key,
                     modelData: entry.item,
                     arEntering: initialSync
@@ -258,28 +253,28 @@ Repeater {
                     arExiting: false
                 });
 
-                index = presentationModel.count - 1;
+                index = root._presentationModel.count - 1;
             } else {
-                const oldRow = presentationModel.get(index);
-                presentationModel.setProperty(index, "modelData", entry.item);
+                const oldRow = root._presentationModel.get(index);
+                root._presentationModel.setProperty(index, "modelData", entry.item);
 
                 if (oldRow.arExiting) {
                     // The item returned before its exit animation completed.
                     // Keep its delegate and let it reverse/cancel the exit.
-                    presentationModel.setProperty(index, "arExiting", false);
-                    presentationModel.setProperty(index, "arEntering", true);
+                    root._presentationModel.setProperty(index, "arExiting", false);
+                    root._presentationModel.setProperty(index, "arEntering", true);
                 }
             }
 
             if (index !== target)
-                presentationModel.move(index, target, 1);
+                root._presentationModel.move(index, target, 1);
         }
 
         root._hasSynchronized = true;
     }
 
     function _trackDelegate(item) {
-        const connection = delegateConnectionComponent.createObject(root, {
+        const connection = root._delegateConnectionComponent.createObject(root, {
             delegateItem: item
         });
 
@@ -307,7 +302,7 @@ Repeater {
     }
 
     function _indexOfDelegate(item) {
-        for (let i = 0; i < presentationModel.count; ++i) {
+        for (let i = 0; i < root._presentationModel.count; ++i) {
             if (root.itemAt(i) === item)
                 return i;
         }
@@ -320,9 +315,9 @@ Repeater {
         if (index < 0)
             return;
 
-        const row = presentationModel.get(index);
+        const row = root._presentationModel.get(index);
         if (row.arEntering && !row.arExiting)
-            presentationModel.setProperty(index, "arEntering", false);
+            root._presentationModel.setProperty(index, "arEntering", false);
     }
 
     function _delegateExitFinished(item) {
@@ -332,7 +327,7 @@ Repeater {
 
         // Ignore a stale completion from an exit that was cancelled because
         // the same key reappeared in the source model.
-        if (presentationModel.get(index).arExiting)
-            presentationModel.remove(index);
+        if (root._presentationModel.get(index).arExiting)
+            root._presentationModel.remove(index);
     }
 }
