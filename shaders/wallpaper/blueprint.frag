@@ -85,8 +85,9 @@ float luminance(vec3 color) {
 }
 
 float gridLine(vec2 pixelPosition, float spacing, float width) {
-    vec2 cell = abs(fract(pixelPosition / spacing) - 0.5);
-    float distanceToLine = min(cell.x, cell.y) * spacing;
+    vec2 phase = fract(pixelPosition / spacing);
+    vec2 distanceToGrid = min(phase, 1.0 - phase);
+    float distanceToLine = min(distanceToGrid.x, distanceToGrid.y) * spacing;
     return 1.0 - smoothstep(width, width + 1.0, distanceToLine);
 }
 
@@ -133,9 +134,12 @@ void main() {
 
     // Small registration crosses at major grid intersections.
     vec2 majorCell = fract(pixelPosition / 160.0);
-    vec2 crossDistance = abs(majorCell - 0.5);
-    float crossArm = (1.0 - smoothstep(0.012, 0.022, min(crossDistance.x, crossDistance.y)))
-        * (1.0 - smoothstep(0.018, 0.035, max(crossDistance.x, crossDistance.y)));
+    vec2 crossDistance = min(majorCell, 1.0 - majorCell);
+    float verticalArm = (1.0 - smoothstep(0.012, 0.022, crossDistance.x))
+        * (1.0 - smoothstep(0.018, 0.075, crossDistance.y));
+    float horizontalArm = (1.0 - smoothstep(0.012, 0.022, crossDistance.y))
+        * (1.0 - smoothstep(0.018, 0.075, crossDistance.x));
+    float crossArm = max(verticalArm, horizontalArm);
     blueprintColor += matugenTertiary.rgb * crossArm * 0.16;
 
     // First convert the old image into a technical drawing, then draft the new image over it.
