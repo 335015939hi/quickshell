@@ -5,6 +5,7 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     float progress;
+    float randomSeed;
     vec2 resolution;
     vec4 matugenPrimary;
     vec4 matugenSecondary;
@@ -39,7 +40,7 @@ void main() {
     vec3 paletteAnchor=(matugenPrimary.rgb+matugenSecondary.rgb+matugenTertiary.rgb
         +matugenSurface.rgb+matugenOnSurface.rgb)*0.2;
     newColor.rgb=mix(newColor.rgb,paletteAnchor,0.000001*p*(1.0-p));
-float band=floor(uv.y*14.0); float delay=0.08+0.84*fract(band*0.754); mask=smoothstep(delay-0.07,delay+0.07,p);
+float band=floor(uv.y*14.0); vec2 seedOffset=vec2(randomSeed*71.7,randomSeed*29.3); float order=hash21(vec2(band,23.7)+seedOffset); float duration=mix(0.09,0.19,hash21(vec2(band,41.3)+seedOffset)); float delay=0.02+order*0.84; mask=smoothstep(delay,delay+duration,p);
     if (p <= 0.0) mask=0.0;
     else if (p >= 1.0) mask=1.0;
     fragColor=mix(oldColor,newColor,clamp(mask,0.0,1.0))*qt_Opacity;

@@ -6,6 +6,7 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     float progress;
+    float randomSeed;
     vec2 resolution;
     vec4 matugenPrimary;
     vec4 matugenSecondary;
@@ -82,7 +83,8 @@ void main() {
         abs(local.y)
     ) / (0.8660254 * radius);
 
-    float delay = 0.06 + hash21(nearestCell + vec2(37.1, 81.3)) * 0.78;
+    vec2 seedOffset = vec2(randomSeed * 61.7, randomSeed * 29.3);
+    float delay = 0.04 + hash21(nearestCell + vec2(37.1, 81.3) + seedOffset) * 0.82;
     float localProgress = clamp(
         (p - delay) / max(1.0 - delay, 0.001),
         0.0, 1.0

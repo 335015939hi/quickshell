@@ -5,6 +5,7 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     float progress;
+    float randomSeed;
     vec2 resolution;
     vec4 matugenPrimary;
     vec4 matugenSecondary;
@@ -39,7 +40,7 @@ void main() {
     vec3 paletteAnchor=(matugenPrimary.rgb+matugenSecondary.rgb+matugenTertiary.rgb
         +matugenSurface.rgb+matugenOnSurface.rgb)*0.2;
     newColor.rgb=mix(newColor.rgb,paletteAnchor,0.000001*p*(1.0-p));
-float wave=sin(uv.x*10.0+p*5.0)*0.085*sin(3.14159*p); float front=mix(-0.035,1.035,p); float f=uv.y-(front+wave); mask=1.0-smoothstep(-0.025,0.025,f); float e=exp(-abs(f)*38.0)*sin(3.14159*p); newColor.rgb=mix(newColor.rgb,mix(matugenPrimary.rgb,matugenTertiary.rgb,0.5+0.5*sin(uv.x*8.0)),e*0.78);
+float phase=randomSeed*6.2831853; float wave=sin(uv.x*(9.0+randomSeed*3.0)+p*5.0+phase)*0.085*sin(3.14159*p); float front=mix(-0.035,1.035,p); float f=uv.y-(front+wave); mask=1.0-smoothstep(-0.025,0.025,f); float e=exp(-abs(f)*38.0)*sin(3.14159*p); newColor.rgb=mix(newColor.rgb,mix(matugenPrimary.rgb,matugenTertiary.rgb,0.5+0.5*sin(uv.x*8.0+phase)),e*0.78);
     if (p <= 0.0) mask=0.0;
     else if (p >= 1.0) mask=1.0;
     fragColor=mix(oldColor,newColor,clamp(mask,0.0,1.0))*qt_Opacity;

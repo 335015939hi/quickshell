@@ -95,8 +95,9 @@ void main() {
     vec2 cell = min(floor(gridPosition), grid - vec2(1.0));
     vec2 screenLocal = gridPosition - cell - vec2(0.5);
 
-    float seed = hash21(cell);
-    float orientation = floor(hash21(cell + vec2(67.3, 18.9) + vec2(randomSeed * 91.7)) * 4.0);
+    vec2 seedOffset = vec2(randomSeed * 53.7, randomSeed * 91.7);
+    float seed = hash21(cell + seedOffset + vec2(17.3, 41.9));
+    float orientation = floor(hash21(cell + seedOffset + vec2(67.3, 18.9)) * 4.0);
     bool verticalFlip = orientation >= 2.0;
     float axisSign = mod(orientation, 2.0) < 0.5 ? 1.0 : -1.0;
     float screenAxis = (verticalFlip ? screenLocal.y : screenLocal.x) * axisSign;

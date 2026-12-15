@@ -40,12 +40,13 @@ void main() {
         * radius / max(aspect, 0.5);
     kaleidoscopeUv = clamp(kaleidoscopeUv, vec2(0.0), vec2(1.0));
 
-    // The outgoing image folds into the kaleidoscope as it fades away.
-    // The incoming image starts folded and unfolds into its normal view.
-    vec2 oldUv = mix(uv, kaleidoscopeUv, t);
-    vec2 newUv = mix(kaleidoscopeUv, uv, t);
+    // Both images use the exact same fold and direction at every frame.
+    // The shared transform grows into the kaleidoscope, then resolves back
+    // to normal as the outgoing image morphs into the incoming one.
+    float foldAmount = sin(PI * t);
+    vec2 sharedUv = mix(uv, kaleidoscopeUv, foldAmount);
 
-    vec4 oldColor = texture(fromSource, oldUv);
-    vec4 newColor = texture(toSource, newUv);
+    vec4 oldColor = texture(fromSource, sharedUv);
+    vec4 newColor = texture(toSource, sharedUv);
     fragColor = mix(oldColor, newColor, t) * qt_Opacity;
 }

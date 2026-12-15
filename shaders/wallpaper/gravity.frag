@@ -6,6 +6,7 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     float progress;
+    float randomSeed;
     vec2 resolution;
     vec2 fromImageSize;
     vec2 toImageSize;
@@ -70,13 +71,15 @@ void main() {
 
     const float columns = 24.0;
     float column = floor(uv.x * columns);
-    float delay = hash21(vec2(column, 23.7)) * 0.32;
+    vec2 seedOffset = vec2(randomSeed * 73.1, randomSeed * 41.7);
+    float delay = hash21(vec2(column, 23.7) + seedOffset) * 0.38;
     float localProgress = smootherstep01(
         clamp((p - delay) / max(1.0 - delay, 0.001), 0.0, 1.0)
     );
 
-    float fallDistance = localProgress * localProgress * 1.30;
-    float swing = sin(localProgress * PI) * (hash21(vec2(column, 4.1)) - 0.5) * 0.018;
+    float columnRandom = hash21(vec2(column, 4.1) + seedOffset);
+    float fallDistance = localProgress * localProgress * mix(1.05, 1.65, columnRandom);
+    float swing = sin(localProgress * PI) * (columnRandom - 0.5) * 0.045;
     vec2 oldUv = uv - vec2(swing, fallDistance);
 
     float edgeSoftness = 1.5 / max(resolution.y, 1.0);

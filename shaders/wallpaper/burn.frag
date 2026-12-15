@@ -6,6 +6,7 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     float progress;
+    float randomSeed;
     vec2 resolution;
     vec4 matugenPrimary;
     vec4 matugenSecondary;
@@ -68,7 +69,9 @@ void main() {
 
     float axis = dot(centered, direction) / max(projectionExtent, 0.001);
     float crossAxis = dot(centered, perpendicular) / max(projectionExtent, 0.001);
-    float noise = fbm(uv * vec2(aspect, 1.0) * 5.0);
+    vec2 noisePoint = rotate2d(centered, angle) * 5.0
+        + vec2(randomSeed * 37.1, randomSeed * 71.3);
+    float noise = fbm(noisePoint);
     float field = axis + (noise - 0.5) * 0.34 + crossAxis * 0.12;
 
     float front = mix(-1.28, 1.28, p);

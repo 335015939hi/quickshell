@@ -6,6 +6,7 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     float progress;
+    float randomSeed;
     vec2 resolution;
     vec2 fromImageSize;
     vec2 toImageSize;
@@ -133,12 +134,19 @@ void main() {
     float yellowPass = smootherstep01((p - 0.34) / 0.30);
     float blackPass = smootherstep01((p - 0.51) / 0.30);
 
-    vec2 cyanOffset = vec2(-1.1, 0.45) / max(resolution, vec2(1.0))
-        * (1.0 - cyanPass);
-    vec2 magentaOffset = vec2(0.75, -0.85) / max(resolution, vec2(1.0))
-        * (1.0 - magentaPass);
-    vec2 yellowOffset = vec2(0.45, 0.9) / max(resolution, vec2(1.0))
-        * (1.0 - yellowPass);
+    vec2 seedOffset = vec2(randomSeed * 113.1, randomSeed * 71.7);
+    vec2 cyanJitter = vec2(hash21(seedOffset + vec2(1.2, 3.4)),
+        hash21(seedOffset + vec2(5.6, 7.8))) - 0.5;
+    vec2 magentaJitter = vec2(hash21(seedOffset + vec2(9.1, 2.3)),
+        hash21(seedOffset + vec2(4.7, 8.2))) - 0.5;
+    vec2 yellowJitter = vec2(hash21(seedOffset + vec2(6.3, 1.9)),
+        hash21(seedOffset + vec2(3.8, 5.4))) - 0.5;
+    vec2 cyanOffset = (vec2(-1.1, 0.45) + cyanJitter * 2.2)
+        / max(resolution, vec2(1.0)) * (1.0 - cyanPass);
+    vec2 magentaOffset = (vec2(0.75, -0.85) + magentaJitter * 2.2)
+        / max(resolution, vec2(1.0)) * (1.0 - magentaPass);
+    vec2 yellowOffset = (vec2(0.45, 0.9) + yellowJitter * 2.2)
+        / max(resolution, vec2(1.0)) * (1.0 - yellowPass);
 
     vec4 cyanInk = cmykAt(uv + cyanOffset);
     vec4 magentaInk = cmykAt(uv + magentaOffset);
@@ -151,7 +159,7 @@ void main() {
     float blackDots = halftoneDot(blackInk.a, uv, 45.0 * PI / 180.0);
 
     vec3 paper = vec3(0.955, 0.935, 0.865);
-    float paperGrain = noise21(uv * resolution * 0.19) - 0.5;
+    float paperGrain = noise21(uv * resolution * 0.19 + seedOffset * 13.0) - 0.5;
     paper += paperGrain * 0.018;
 
     vec3 printed = paper;
