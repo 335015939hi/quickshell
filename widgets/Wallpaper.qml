@@ -359,6 +359,8 @@ Rectangle {
                 property color matugenTertiary: Matugen.tertiary
                 property color matugenSurface: Matugen.surface_container
                 property color matugenOnSurface: Matugen.on_surface
+                property color matugenPrimaryContainer: Matugen.primary_container
+                property color matugenOnPrimaryContainer: Matugen.on_primary_container
 
                 fragmentShader: ShaderService.compiledShaders[WallpaperService.shaderKeyForTransition(root.activeTransition)]
             }
