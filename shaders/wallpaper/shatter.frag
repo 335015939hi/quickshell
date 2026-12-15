@@ -138,7 +138,7 @@ void main() {
                 + tangent * randomVector.x * 0.020 * fall
                 + vec2(
                     randomVector.y * 0.010 * fall,
-                    (0.30 + seed * 0.16) * fall * fall
+                    (0.30 + seed * 0.16) * fall
                 );
             vec2 displacement = displacementScreen
                 * bucketScale / vec2(aspect, 1.0);
