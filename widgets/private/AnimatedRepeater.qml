@@ -99,6 +99,23 @@ Repeater {
     onKeyRoleChanged: root._scheduleSync()
     onKeyProviderChanged: root._scheduleSync()
 
+    // Quickshell ObjectModel.values is a reactive list view, but the list
+    // itself can be mutated in place. A var property containing that list
+    // does not reliably emit resolvedModelChanged for those mutations.
+    // Listen to ObjectModel's structural signals and reconcile afterwards.
+    Connections {
+        target: root.sourceModel
+        ignoreUnknownSignals: true
+
+        function onObjectInsertedPost(object, index) {
+            root._scheduleSync();
+        }
+
+        function onObjectRemovedPost(object, index) {
+            root._scheduleSync();
+        }
+    }
+
     // Use Connections rather than assigning the root's signal handlers, so
     // consumers can still attach their own onItemAdded/onItemRemoved handlers.
     Connections {
