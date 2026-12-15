@@ -18,7 +18,11 @@ layout(std140, binding = 0) uniform buf {
 layout(binding = 1) uniform sampler2D fromSource;
 layout(binding = 2) uniform sampler2D toSource;
 
-const float PI = 3.14159265359;
+float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + vec2(45.32));
+    return fract(p.x * p.y);
+}
 
 float smootherstep01(float x) {
     x = clamp(x, 0.0, 1.0);
@@ -45,13 +49,25 @@ void main() {
     vec2 uv = clamp(qt_TexCoord0, vec2(0.0), vec2(1.0));
     float t = smootherstep01(progress);
 
-    // Apply one shared, positive-direction warp to both source images.
-    // The swirl strengthens toward the middle, then unwinds together so
-    // the old image appears to morph directly into the new one.
-    float swirlAmount = sin(PI * t) * 5.2;
+    // Choose one rotation direction per transition and keep accumulating it.
+    float direction = hash21(vec2(randomSeed * 127.1, 3.7)) < 0.5
+        ? -1.0 : 1.0;
+    float swirlAmount = direction * t * 5.2;
     vec2 sharedUv = swirlUv(uv, swirlAmount);
 
+    // Both wallpapers use the same continuously rotating coordinates.
     vec4 oldColor = texture(fromSource, sharedUv);
     vec4 newColor = texture(toSource, sharedUv);
-    fragColor = mix(oldColor, newColor, t) * qt_Opacity;
+    vec4 movingComposite = mix(oldColor, newColor, t);
+
+    // Fade the moving composite into the exact incoming image at the end.
+    // This completes the transition without reversing the swirl itself.
+    float settle = smootherstep01((t - 0.88) / 0.12);
+    vec4 finalColor = mix(
+        movingComposite,
+        texture(toSource, uv),
+        settle
+    );
+
+    fragColor = finalColor * qt_Opacity;
 }
