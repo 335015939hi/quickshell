@@ -2,8 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs
+import qs.widgets.private as Private
 
-Repeater {
+Private.AnimatedRepeater {
     id: root
 
     required property var windows
@@ -18,8 +19,9 @@ Repeater {
     property int iconSize: 3 * Globals.spacing
     property color hoverColor: Matugen.primary_a
 
-    model: windows
+    sourceModel: windows
     delegate: IconButton {
+        id: delegateRoot
         Layout.alignment: Qt.AlignCenter
         Layout.preferredWidth: root.cellSize
         Layout.preferredHeight: root.cellSize
@@ -35,6 +37,35 @@ Repeater {
         iconSize: root.iconSize
         source: root.windowAppId(modelData)
         hoverColor: root.hoverColor
+
+        required property var modelData
+        required property bool arExiting
+        required property bool arEntering
+
+        signal arExitFinished
+        signal arEnterFinished
+        SequentialAnimation {
+            id: exitAnimation
+
+            running: delegateRoot.arExiting
+
+            NumberAnimation {
+                target: delegateRoot
+                property: "opacity"
+                to: 0
+                duration: 200
+            }
+
+            onFinished: {
+                if (delegateRoot.arExiting)
+                    delegateRoot.arExitFinished();
+            }
+        }
+        onArEnteringChanged: {
+            if (arEntering) {
+                arEnterFinished();
+            }
+        }
 
         onClicked: {
             root.window = modelData;
