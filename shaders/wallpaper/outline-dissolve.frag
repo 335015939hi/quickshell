@@ -6,6 +6,7 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     float progress;
+    float randomSeed;
     vec2 resolution;
     vec4 matugenPrimary;
     vec4 matugenSecondary;
@@ -56,9 +57,9 @@ float luminance(vec3 color) {
     return dot(color, vec3(0.2126, 0.7152, 0.0722));
 }
 
+// A simple luminance-gradient edge detector over the incoming wallpaper.
 float destinationOutline(vec2 uv) {
     vec2 texel = 1.35 / max(resolution, vec2(1.0));
-    float center = luminance(texture(toSource, uv).rgb);
     float left = luminance(texture(toSource,
         clamp(uv - vec2(texel.x, 0.0), 0.0, 1.0)).rgb);
     float right = luminance(texture(toSource,
@@ -68,12 +69,8 @@ float destinationOutline(vec2 uv) {
     float down = luminance(texture(toSource,
         clamp(uv + vec2(0.0, texel.y), 0.0, 1.0)).rgb);
 
-    float edges = smoothstep(0.035, 0.17,
-        length(vec2(right - left, down - up)) * 2.8);
-    float contourPhase = fract(center * 13.0);
-    float contourDistance = min(contourPhase, 1.0 - contourPhase);
-    float contours = 1.0 - smoothstep(0.018, 0.060, contourDistance);
-    return clamp(max(edges, contours * 0.28), 0.0, 1.0);
+    float gradient = length(vec2(right - left, down - up));
+    return smoothstep(0.035, 0.17, gradient * 2.8);
 }
 
 void main() {
@@ -91,51 +88,37 @@ void main() {
         return;
     }
 
-    // Phase 1: scan the next image's edges and contours onto the current image.
-    float sketchProgress = smootherstep01(rawProgress / 0.30);
-    float sketchFront = mix(-0.08, 1.08, sketchProgress);
-    float sketchAA = 1.5 / max(resolution.x, 1.0);
-    float sketchSweep = 1.0 - smoothstep(
-        sketchFront - sketchAA, sketchFront + sketchAA, uv.x
+    // Phase 1: trace the incoming image's edges from a seeded, random side.
+    float outlineProgress = smootherstep01(rawProgress / 0.34);
+    float angle = randomSeed * 2.0 * PI;
+    vec2 direction = vec2(cos(angle), sin(angle));
+    float projectionExtent = 0.5 * (abs(direction.x) + abs(direction.y));
+    float sweepPosition = dot(uv - vec2(0.5), direction)
+        / max(projectionExtent, 0.0001) + 0.5;
+    float front = mix(-0.04, 1.04, outlineProgress);
+    float edgeWidth = 1.5 / max(min(resolution.x, resolution.y), 1.0);
+    float traced = 1.0 - smoothstep(
+        front - edgeWidth, front + edgeWidth, sweepPosition
     );
+
     float outline = destinationOutline(uv);
-    float outlineEnvelope = 1.0 - smoothstep(0.28, 0.42, rawProgress);
-    float outlineAmount = outline * sketchSweep * outlineEnvelope;
+    float outlineAmount = outline * traced * 0.94;
+    vec3 sketchedColor = mix(oldColor.rgb, matugenPrimary.rgb, outlineAmount);
 
-    vec3 sketchedColor = mix(
-        oldColor.rgb, matugenPrimary.rgb, outlineAmount * 0.92
-    );
-    float drawingEdge = exp(-abs(uv.x - sketchFront)
-        * max(resolution.x, 1.0) * 0.035) * outlineEnvelope;
-    sketchedColor += matugenPrimary.rgb * drawingEdge * 0.10;
-
-    // Phase 2: reveal the destination through a moving topographic height field.
-    float revealProgress = smootherstep01(
-        clamp((rawProgress - 0.30) / 0.70, 0.0, 1.0)
+    // Phase 2: a plain organic noise dissolve. No contour bands or topographic
+    // height lines are drawn over the destination.
+    float dissolveProgress = smootherstep01(
+        clamp((rawProgress - 0.34) / 0.66, 0.0, 1.0)
     );
     float aspect = resolution.x / max(resolution.y, 1.0);
-    vec2 point = uv * vec2(aspect, 1.0);
+    vec2 noisePoint = uv * vec2(9.0 * aspect, 9.0)
+        + vec2(randomSeed * 31.7, randomSeed * 13.1);
+    float dissolveField = fbm(noisePoint);
+    float threshold = mix(-0.15, 1.0, dissolveProgress);
+    float reveal = smoothstep(
+        dissolveField - 0.055, dissolveField + 0.055, threshold
+    );
 
-    float height = fbm(point * 3.8
-        + vec2(revealProgress * 0.14, -revealProgress * 0.10));
-    height += (fbm(point * 8.5
-        - vec2(revealProgress * 0.3, revealProgress * 0.2)) - 0.35) * 0.12;
-
-    float threshold = mix(-0.08, 1.08, revealProgress);
-    float reveal = smoothstep(height - 0.065, height + 0.065, threshold);
     vec3 color = mix(sketchedColor, newColor.rgb, reveal);
-
-    float contourPhase = fract(height * 15.0);
-    float contourDistance = min(contourPhase, 1.0 - contourPhase);
-    float contour = 1.0 - smoothstep(0.018, 0.060, contourDistance);
-    float envelope = sin(PI * revealProgress);
-    float front = exp(-abs(height - threshold) * 38.0) * envelope;
-    vec3 contourColor = mix(matugenPrimary.rgb, matugenTertiary.rgb,
-        contourPhase);
-    float contourAlpha = contour * (0.055 + front * 0.30) * envelope;
-
-    color = mix(color, contourColor, contourAlpha);
-    color += matugenOnSurface.rgb * front * 0.08;
-
     fragColor = vec4(color, mix(oldColor.a, newColor.a, reveal)) * qt_Opacity;
 }

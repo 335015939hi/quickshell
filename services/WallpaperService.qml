@@ -12,7 +12,7 @@ Singleton {
 
     // Wallpaper transition catalog.
     readonly property int builtInTransitionCount: 9
-    readonly property var transitionNames: ["crossfade","slide-horizontal","slide-vertical","zoom","wipe-left-to-right","slide-together-right","slide-together-left","slide-together-up","slide-together-down","circular-reveal","noise-dissolve","vertical-blinds","ripple","pixel-dissolve","swirl","checkerboard","starburst","horizontal-blinds","luma-reveal","center-horizontal","center-vertical","random-tiles","matugen-ribbon","aurora-curtain","hex-mosaic","scanline-sweep","prism-sweep","burn","dust","kaleidoscope","rgb-split","shatter","particle-swarm","topographic-reveal","random-3d-flip","cube-rotation","rack-focus","fracture","pixel-sorting","moire-interference","gravity","glassy-refraction","risograph","blueprint-morph"]
+    readonly property var transitionNames: ["crossfade","slide-horizontal","slide-vertical","zoom","wipe-left-to-right","slide-together-right","slide-together-left","slide-together-up","slide-together-down","circular-reveal","noise-dissolve","vertical-blinds","ripple","pixel-dissolve","swirl","checkerboard","starburst","horizontal-blinds","luma-reveal","center-horizontal","center-vertical","random-tiles","matugen-ribbon","aurora-curtain","hex-mosaic","burn","kaleidoscope","rgb-split","shatter","outline-dissolve","random-3d-flip","cube-rotation","rack-focus","fracture","moire-interference","gravity","glassy-refraction","risograph","blueprint-morph"]
     readonly property int transitionCount: transitionNames.length
 
     // Wallpaper state
