@@ -15,6 +15,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 matugenTertiary;
     vec4 matugenSurface;
     vec4 matugenOnSurface;
+    float randomSeed;
 };
 
 layout(binding = 1) uniform sampler2D fromSource;
@@ -95,7 +96,7 @@ void main() {
     vec2 screenLocal = gridPosition - cell - vec2(0.5);
 
     float seed = hash21(cell);
-    float orientation = floor(hash21(cell + vec2(67.3, 18.9)) * 4.0);
+    float orientation = floor(hash21(cell + vec2(67.3, 18.9) + vec2(randomSeed * 91.7)) * 4.0);
     bool verticalFlip = orientation >= 2.0;
     float axisSign = mod(orientation, 2.0) < 0.5 ? 1.0 : -1.0;
     float screenAxis = (verticalFlip ? screenLocal.y : screenLocal.x) * axisSign;
