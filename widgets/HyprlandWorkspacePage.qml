@@ -23,12 +23,8 @@ PageView {
                 cellSize: parent.height
                 iconSize: cellSize - Globals.spacing
                 hoverColor: Matugen.primary_container_a
-                windows: {
-                    const ws = Hyprland.workspaces.values.find(w => w.name === "special:special");
-                    if (!ws)
-                        return [];
-                    return ws.toplevels.values ?? [];
-                }
+                windows: Hyprland.toplevels
+                workspace: Hyprland.workspaces.values.find(w => w.name === "special:special")
                 onClicked: {
                     const address = window.address;
                     if (!address)
