@@ -10,9 +10,9 @@ import qs
 Singleton {
     id: root
 
-    // Wallpaper transition catalog. IDs are stable: append new transitions.
-    readonly property int builtInTransitionCount: 10
-    readonly property var transitionNames: ["crossfade", "slide-horizontal", "slide-vertical", "zoom", "wipe-left-to-right", "slide-together-right", "slide-together-left", "slide-together-up", "slide-together-down", "zoom-through", "circular-reveal", "noise-dissolve", "vertical-blinds", "ripple", "pixel-dissolve", "diagonal-wipe", "swirl", "checkerboard", "diamond-iris", "starburst", "horizontal-blinds", "luma-reveal", "center-horizontal", "center-vertical", "random-tiles", "matugen-ribbon", "aurora-curtain", "hex-mosaic", "ink-bloom", "radial-flare", "tile-cascade", "liquid-wave", "scanline-sweep", "prism-sweep", "starfield", "burn", "paper-tear", "honeycomb", "dust", "dream", "lens", "kaleidoscope", "rgb-split", "watercolor", "speed-lines", "flip-tiles", "petals", "shatter", "smoke-dissolve", "particle-swarm", "topographic-reveal", "frost-melt", "random-3d-flip", "page-curl", "camera-iris", "cube-rotation", "rack-focus", "voronoi-fracture", "pixel-sorting", "moire-interference", "gravity", "page-fold", "glassy-refraction", "origami", "risograph", "blueprint", "sand-erosion", "blueprint-morph"]
+    // Wallpaper transition catalog.
+    readonly property int builtInTransitionCount: 9
+    readonly property var transitionNames: ["crossfade","slide-horizontal","slide-vertical","zoom","wipe-left-to-right","slide-together-right","slide-together-left","slide-together-up","slide-together-down","circular-reveal","noise-dissolve","vertical-blinds","ripple","pixel-dissolve","swirl","checkerboard","starburst","horizontal-blinds","luma-reveal","center-horizontal","center-vertical","random-tiles","matugen-ribbon","aurora-curtain","hex-mosaic","scanline-sweep","prism-sweep","burn","dust","kaleidoscope","rgb-split","shatter","particle-swarm","topographic-reveal","random-3d-flip","cube-rotation","rack-focus","fracture","pixel-sorting","moire-interference","gravity","glassy-refraction","risograph","blueprint-morph"]
     readonly property int transitionCount: transitionNames.length
 
     // Wallpaper state

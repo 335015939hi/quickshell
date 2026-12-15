@@ -39,7 +39,7 @@ void main() {
     vec3 paletteAnchor=(matugenPrimary.rgb+matugenSecondary.rgb+matugenTertiary.rgb
         +matugenSurface.rgb+matugenOnSurface.rgb)*0.2;
     newColor.rgb=mix(newColor.rgb,paletteAnchor,0.000001*p*(1.0-p));
-float a=atan(centered.y,centered.x),r=length(centered),s=6.2831853/6.0; a=abs(mod(a+3.14159,s)-s*0.5); vec2 warped=0.5+vec2(cos(a),sin(a))*r/max(aspect,0.5); vec2 q=mix(warped,uv,p); newColor=texture(toSource,clamp(q,0.0,1.0)); mask=p;
+float a=atan(centered.y,centered.x),r=length(centered),s=6.2831853/6.0; a=abs(mod(a+3.14159,s)-s*0.5); vec2 warped=0.5+vec2(cos(a),sin(a))*r/max(aspect,0.5); float eased=smoothstep(0.0,1.0,p)*smoothstep(0.0,1.0,p)*(3.0-2.0*smoothstep(0.0,1.0,p)); vec2 q=mix(warped,uv,eased); newColor=texture(toSource,clamp(q,0.0,1.0)); mask=eased;
     if (p <= 0.0) mask=0.0;
     else if (p >= 1.0) mask=1.0;
     fragColor=mix(oldColor,newColor,clamp(mask,0.0,1.0))*qt_Opacity;

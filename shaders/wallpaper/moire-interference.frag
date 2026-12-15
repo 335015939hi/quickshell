@@ -14,6 +14,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 matugenTertiary;
     vec4 matugenSurface;
     vec4 matugenOnSurface;
+    float randomSeed;
 };
 
 layout(binding = 1) uniform sampler2D fromSource;
@@ -44,12 +45,6 @@ vec4 toAt(vec2 uv) {
     return texture(toSource, cropUv(uv, toImageSize));
 }
 
-float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + vec2(45.32));
-    return fract(p.x * p.y);
-}
-
 float smootherstep01(float x) {
     x = clamp(x, 0.0, 1.0);
     return x * x * x * (x * (x * 6.0 - 15.0) + 10.0);
@@ -71,8 +66,10 @@ void main() {
     float aspect = resolution.x / max(resolution.y, 1.0);
     vec2 point = (uv - 0.5) * vec2(aspect, 1.0);
 
-    vec2 directionA = normalize(vec2(1.0, 0.18));
-    vec2 directionB = normalize(vec2(0.999, 0.205));
+    float angle = fract(randomSeed) * 2.0 * PI;
+    vec2 directionA = vec2(cos(angle), sin(angle));
+    vec2 directionB = vec2(cos(angle + 0.025), sin(angle + 0.025));
+
     float phaseA = dot(point, directionA) * 92.0 + p * 7.0;
     float phaseB = dot(point, directionB) * 92.0 - p * 5.6;
 
@@ -84,7 +81,8 @@ void main() {
     vec4 newColor = toAt(uv);
     vec4 result = mix(oldColor, newColor, reveal);
 
-    float movingBands = exp(-abs(interference - threshold) * 24.0) * sin(PI * p);
+    float movingBands = exp(-abs(interference - threshold) * 24.0)
+        * sin(PI * p);
     result.rgb += matugenTertiary.rgb * movingBands * 0.12;
     result.rgb += matugenOnSurface.rgb * movingBands * 0.035;
 

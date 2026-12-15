@@ -14,6 +14,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 matugenTertiary;
     vec4 matugenSurface;
     vec4 matugenOnSurface;
+    float randomSeed;
 };
 
 layout(binding = 1) uniform sampler2D fromSource;
@@ -44,12 +45,6 @@ vec4 toAt(vec2 uv) {
     return texture(toSource, cropUv(uv, toImageSize));
 }
 
-float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + vec2(45.32));
-    return fract(p.x * p.y);
-}
-
 float smootherstep01(float x) {
     x = clamp(x, 0.0, 1.0);
     return x * x * x * (x * (x * 6.0 - 15.0) + 10.0);
@@ -68,31 +63,45 @@ void main() {
         return;
     }
 
+    float directionIndex = floor(fract(randomSeed) * 4.0);
+    bool verticalFlip = directionIndex >= 2.0;
+    float axisSign = mod(directionIndex, 2.0) < 0.5 ? 1.0 : -1.0;
+
+    vec2 centered = uv - 0.5;
+    float screenAxis = verticalFlip ? centered.y : centered.x;
+    float x = screenAxis * axisSign;
+    float transverse = verticalFlip ? centered.x : centered.y;
+
     float angle = smootherstep01(p) * 0.5 * PI;
     float c = cos(angle);
     float s = sin(angle);
-    float x = uv.x - 0.5;
-
-    // The outgoing front face rotates away while the adjacent destination
-    // face rotates into view. Their projected edges meet at this seam.
     float seam = 0.5 * c - 0.5 * s;
-    vec4 faceColor;
+
+    vec2 faceUv;
     float faceLight;
 
     if (x <= seam || s < 0.0001) {
         float localX = (x + 0.5 * s) / max(c, 0.0001);
-        vec2 faceUv = vec2(localX + 0.5, uv.y);
-        faceColor = fromAt(faceUv);
+        float sourceAxis = axisSign * localX + 0.5;
+        faceUv = verticalFlip
+            ? vec2(transverse + 0.5, sourceAxis)
+            : vec2(sourceAxis, transverse + 0.5);
         faceLight = 0.72 + 0.28 * c;
     } else {
         float depthAxis = (0.5 * c - x) / max(s, 0.0001);
-        vec2 faceUv = vec2(0.5 - depthAxis, uv.y);
-        faceColor = toAt(faceUv);
+        float sourceAxis = 0.5 - axisSign * depthAxis;
+        faceUv = verticalFlip
+            ? vec2(transverse + 0.5, sourceAxis)
+            : vec2(sourceAxis, transverse + 0.5);
         faceLight = 0.72 + 0.28 * s;
     }
 
     float seamShadow = exp(-abs(x - seam) * 150.0) * 0.22;
     float bevel = exp(-abs(x - seam) * 38.0) * 0.035;
+    vec4 faceColor = x <= seam || s < 0.0001
+        ? fromAt(faceUv)
+        : toAt(faceUv);
+
     faceColor.rgb *= faceLight * (1.0 - seamShadow);
     faceColor.rgb += matugenOnSurface.rgb * bevel;
 

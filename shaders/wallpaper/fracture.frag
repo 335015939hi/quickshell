@@ -57,7 +57,8 @@ float smootherstep01(float x) {
 
 void main() {
     vec2 uv = clamp(qt_TexCoord0, vec2(0.0), vec2(1.0));
-    float p = clamp(progress, 0.0, 1.0);
+    float rawProgress = clamp(progress, 0.0, 1.0);
+    float p = smootherstep01(rawProgress);
 
     if (p <= 0.0) {
         fragColor = fromAt(uv) * qt_Opacity;
@@ -99,10 +100,10 @@ void main() {
         }
     }
 
-    float delay = hash21(nearestCell + vec2(37.1, 81.3)) * 0.62;
+    float delay = 0.10 + hash21(nearestCell + vec2(37.1, 81.3)) * 0.54;
     float localProgress = clamp((p - delay) / max(1.0 - delay, 0.001), 0.0, 1.0);
     float cellProgress = smootherstep01(localProgress);
-    float reveal = smoothstep(0.03, 0.88, cellProgress);
+    float reveal = smootherstep01(cellProgress);
 
     vec2 radialOffset = (point - nearestCenter) / grid;
     vec2 destinationUv = clamp(

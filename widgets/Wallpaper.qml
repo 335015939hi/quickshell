@@ -40,7 +40,6 @@ Rectangle {
         slideTogetherDown.stop();
         slideTogetherUp.stop();
         slideTogetherLeft.stop();
-        zoomThroughAnimation.stop();
         shaderAnimation.stop();
         shaderWarmupTimer.stop();
         shaderFrozen = false;
@@ -74,6 +73,7 @@ Rectangle {
         waitingForShader = false;
 
         activeTransition = WallpaperService.transitionType;
+        shaderRandomSeed = Math.random();
 
         outgoingSource = WallpaperService.previousWallpaper;
         incomingSource = WallpaperService.currentWallpaper;
@@ -155,11 +155,6 @@ Rectangle {
         case 8:
             slideTogetherDown.start();
             break;
-        case 9:
-            incomingImage.opacity = 0;
-            incomingImage.scale = 0.78;
-            zoomThroughAnimation.start();
-            break;
         default:
             if (shaderTransitionSelected) {
                 const shaderKey = WallpaperService.shaderKeyForTransition(activeTransition);
@@ -238,6 +233,7 @@ Rectangle {
     property bool shaderRunning: false
     property bool shaderFrozen: false
     property real shaderProgress: 0
+    property real shaderRandomSeed: 0.0
 
     Connections {
         target: ShaderService
@@ -347,6 +343,7 @@ Rectangle {
                 property var fromSource: root.shaderFrozen ? incomingImage : outgoingImage
                 property var toSource: incomingImage
                 property real progress: root.shaderProgress
+                property real randomSeed: root.shaderRandomSeed
                 property vector2d resolution: Qt.vector2d(Math.max(root.width, 1), Math.max(root.height, 1))
                 property vector2d fromImageSize: Qt.vector2d(
                     Math.max(root.shaderFrozen ? incomingImage.implicitWidth : outgoingImage.implicitWidth, 1),
@@ -370,44 +367,6 @@ Rectangle {
     // ----------------------------------------
     // Animations
     // ----------------------------------------
-
-    ParallelAnimation {
-        id: zoomThroughAnimation
-
-        NumberAnimation {
-            target: outgoingImage
-            property: "scale"
-            to: 1.16
-            duration: root.transitionDuration
-            easing.type: Easing.InOutCubic
-        }
-
-        NumberAnimation {
-            target: outgoingImage
-            property: "opacity"
-            to: 0
-            duration: root.transitionDuration
-            easing.type: Easing.InOutCubic
-        }
-
-        NumberAnimation {
-            target: incomingImage
-            property: "scale"
-            to: 1
-            duration: root.transitionDuration
-            easing.type: Easing.OutCubic
-        }
-
-        NumberAnimation {
-            target: incomingImage
-            property: "opacity"
-            to: 1
-            duration: root.transitionDuration
-            easing.type: Easing.OutCubic
-        }
-
-        onFinished: root.finishTransition()
-    }
 
     NumberAnimation {
         id: shaderAnimation

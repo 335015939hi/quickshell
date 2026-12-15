@@ -95,6 +95,11 @@ void main() {
     vec2 screenLocal = gridPosition - cell - vec2(0.5);
 
     float seed = hash21(cell);
+    float orientation = floor(hash21(cell + vec2(67.3, 18.9)) * 4.0);
+    bool verticalFlip = orientation >= 2.0;
+    float axisSign = mod(orientation, 2.0) < 0.5 ? 1.0 : -1.0;
+    float screenAxis = (verticalFlip ? screenLocal.y : screenLocal.x) * axisSign;
+    float transverse = verticalFlip ? screenLocal.x : screenLocal.y;
     // Start tiles across a compact window. A short flat threshold keeps
     // sub-pixel texture remapping from drawing hairline seams before a tile
     // has moved enough to read as an actual flip.
@@ -109,8 +114,7 @@ void main() {
     );
     // Tiles rotate in both directions and finish at a half-turn, exposing
     // their new-wallpaper backside.
-    float direction = seed < 0.5 ? -1.0 : 1.0;
-    float angle = direction * PI * tileProgress;
+    float angle = PI * tileProgress;
     float cosine = cos(angle);
     float sine = sin(angle);
     // Use the actual projected rotation to drive coverage and lighting.
@@ -127,18 +131,20 @@ void main() {
     // in with the rotation so stationary/delayed tiles remain seamless.
     const float edgeAA = 0.012;
     float projectedCoverage =
-        smoothstep(edgeMin - edgeAA, edgeMin + edgeAA, screenLocal.x)
-        * (1.0 - smoothstep(edgeMax - edgeAA, edgeMax + edgeAA, screenLocal.x));
+        smoothstep(edgeMin - edgeAA, edgeMin + edgeAA, screenAxis)
+        * (1.0 - smoothstep(edgeMax - edgeAA, edgeMax + edgeAA, screenAxis));
     // Suppress sub-pixel gaps during the first few degrees of rotation.
     // They otherwise appear as a stationary grid before the cards visibly move.
     float coverageFade = smoothstep(0.14, 0.34, rotationAmount);
     float cardCoverage = mix(1.0, projectedCoverage, coverageFade);
 
     float tileX = clamp(
-        unprojectTileX(screenLocal.x, cosine, sine),
+        unprojectTileX(screenAxis, cosine, sine),
         -0.5, 0.5
     );
-    vec2 tileUv = vec2(tileX + 0.5, screenLocal.y + 0.5);
+    vec2 tileUv = verticalFlip
+        ? vec2(transverse + 0.5, axisSign * tileX + 0.5)
+        : vec2(axisSign * tileX + 0.5, transverse + 0.5);
 
     vec4 tileColor;
     if (cosine >= 0.0) {
@@ -148,7 +154,9 @@ void main() {
     } else {
         // Back face: flip its horizontal texture coordinate so the new
         // wallpaper reads correctly once the card has completed its turn.
-        vec2 backUv = vec2(1.0 - tileUv.x, tileUv.y);
+        vec2 backUv = verticalFlip
+            ? vec2(tileUv.x, 1.0 - tileUv.y)
+            : vec2(1.0 - tileUv.x, tileUv.y);
         vec2 sourceUv = cropUv((cell + backUv) / grid, toImageSize);
         tileColor = texture(toSource, sourceUv);
     }
