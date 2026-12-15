@@ -105,6 +105,8 @@ Repeater {
     // Listen to ObjectModel's structural signals and reconcile afterwards.
     Connections {
         target: root.sourceModel
+                && typeof root.sourceModel.objectInsertedPost === "function"
+            ? root.sourceModel : null
         ignoreUnknownSignals: true
 
         function onObjectInsertedPost(object, index) {
