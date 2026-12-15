@@ -13,7 +13,6 @@ layout(std140, binding = 0) uniform buf {
     vec4 matugenTertiary;
     vec4 matugenSurface;
     vec4 matugenOnSurface;
-    float randomSeed;
 };
 
 layout(binding = 1) uniform sampler2D fromSource;
@@ -43,6 +42,12 @@ float fbm(vec2 p) {
         amplitude *= 0.5;
     }
     return value;
+}
+
+vec2 rotate2d(vec2 p, float angle) {
+    float c = cos(angle);
+    float s = sin(angle);
+    return mat2(c, -s, s, c) * p;
 }
 
 void main() {
