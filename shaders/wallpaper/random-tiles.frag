@@ -40,6 +40,10 @@ void main() {
     );
     float delay = 0.025 + order * 0.88;
     float tileProgress = smoothstep(delay, delay + duration, p);
+    if (p <= 0.0)
+        tileProgress = 0.0;
+    else if (p >= 1.0)
+        tileProgress = 1.0;
 
     vec4 oldColor = texture(fromSource, uv);
     vec4 newColor = texture(toSource, uv);
