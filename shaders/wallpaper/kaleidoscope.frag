@@ -1,10 +1,12 @@
 #version 440
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
+
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     float progress;
+    float randomSeed;
     vec2 resolution;
     vec4 matugenPrimary;
     vec4 matugenSecondary;
@@ -12,35 +14,38 @@ layout(std140, binding = 0) uniform buf {
     vec4 matugenSurface;
     vec4 matugenOnSurface;
 };
+
 layout(binding = 1) uniform sampler2D fromSource;
 layout(binding = 2) uniform sampler2D toSource;
-float hash21(vec2 p) {
-    p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y);
+
+const float PI = 3.14159265359;
+
+float smootherstep01(float x) {
+    x = clamp(x, 0.0, 1.0);
+    return x * x * x * (x * (x * 6.0 - 15.0) + 10.0);
 }
-float noise21(vec2 p) {
-    vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
-    return mix(mix(hash21(i),hash21(i+vec2(1.0,0.0)),f.x),
-               mix(hash21(i+vec2(0.0,1.0)),hash21(i+vec2(1.0,1.0)),f.x),f.y);
-}
-float fbm(vec2 p) {
-    float v=0.0,a=0.5; for(int i=0;i<4;++i){v+=noise21(p)*a;p=p*2.03+17.1;a*=0.5;} return v;
-}
-vec2 rotate2d(vec2 p,float a) {
-    float c=cos(a),s=sin(a); return mat2(c,-s,s,c)*p;
-}
+
 void main() {
-    vec2 uv=clamp(qt_TexCoord0,vec2(0.0),vec2(1.0));
-    float aspect=resolution.x/max(resolution.y,1.0);
-    vec2 centered=(uv-0.5)*vec2(aspect,1.0);
-    float p=clamp(progress,0.0,1.0);
-    vec4 oldColor=texture(fromSource,uv);
-    vec4 newColor=texture(toSource,uv);
-    float mask=p;
-    vec3 paletteAnchor=(matugenPrimary.rgb+matugenSecondary.rgb+matugenTertiary.rgb
-        +matugenSurface.rgb+matugenOnSurface.rgb)*0.2;
-    newColor.rgb=mix(newColor.rgb,paletteAnchor,0.000001*p*(1.0-p));
-float a=atan(centered.y,centered.x),r=length(centered),s=6.2831853/6.0; a=abs(mod(a+3.14159,s)-s*0.5); vec2 warped=0.5+vec2(cos(a),sin(a))*r/max(aspect,0.5); float t=smoothstep(0.0,1.0,p); float eased=t*t*(3.0-2.0*t); vec2 q=mix(warped,uv,eased); newColor=texture(toSource,clamp(q,0.0,1.0)); mask=eased;
-    if (p <= 0.0) mask=0.0;
-    else if (p >= 1.0) mask=1.0;
-    fragColor=mix(oldColor,newColor,clamp(mask,0.0,1.0))*qt_Opacity;
+    vec2 uv = clamp(qt_TexCoord0, vec2(0.0), vec2(1.0));
+    float aspect = resolution.x / max(resolution.y, 1.0);
+    float t = smootherstep01(progress);
+
+    vec2 centered = (uv - 0.5) * vec2(aspect, 1.0);
+    float radius = length(centered);
+    float angle = atan(centered.y, centered.x);
+    float sector = 2.0 * PI / 6.0;
+    float mirroredAngle = abs(mod(angle + PI, sector) - sector * 0.5);
+    vec2 kaleidoscopeUv = 0.5
+        + vec2(cos(mirroredAngle), sin(mirroredAngle))
+        * radius / max(aspect, 0.5);
+    kaleidoscopeUv = clamp(kaleidoscopeUv, vec2(0.0), vec2(1.0));
+
+    // The outgoing image folds into the kaleidoscope as it fades away.
+    // The incoming image starts folded and unfolds into its normal view.
+    vec2 oldUv = mix(uv, kaleidoscopeUv, t);
+    vec2 newUv = mix(kaleidoscopeUv, uv, t);
+
+    vec4 oldColor = texture(fromSource, oldUv);
+    vec4 newColor = texture(toSource, newUv);
+    fragColor = mix(oldColor, newColor, t) * qt_Opacity;
 }
