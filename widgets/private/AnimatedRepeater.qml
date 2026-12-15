@@ -99,8 +99,19 @@ Repeater {
     onKeyRoleChanged: root._scheduleSync()
     onKeyProviderChanged: root._scheduleSync()
 
-    onItemAdded: (index, item) => root._trackDelegate(item)
-    onItemRemoved: (index, item) => root._untrackDelegate(item)
+    // Use Connections rather than assigning the root's signal handlers, so
+    // consumers can still attach their own onItemAdded/onItemRemoved handlers.
+    Connections {
+        target: root
+
+        function onItemAdded(index, item) {
+            root._trackDelegate(item);
+        }
+
+        function onItemRemoved(index, item) {
+            root._untrackDelegate(item);
+        }
+    }
 
     // Re-run synchronization after mutating a JavaScript array in place.
     // ObjectModel.values changes normally trigger resolvedModelChanged.
