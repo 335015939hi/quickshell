@@ -20,12 +20,6 @@ layout(binding = 2) uniform sampler2D toSource;
 
 const float PI = 3.14159265359;
 
-float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + vec2(45.32));
-    return fract(p.x * p.y);
-}
-
 float smootherstep01(float x) {
     x = clamp(x, 0.0, 1.0);
     return x * x * x * (x * (x * 6.0 - 15.0) + 10.0);
@@ -40,34 +34,19 @@ void main() {
     float radius = length(centered);
     float angle = atan(centered.y, centered.x);
     float sector = 2.0 * PI / 6.0;
-
-    // Rotate the kaleidoscope continuously in one seeded direction.
-    float direction = hash21(vec2(randomSeed * 311.7, 17.9)) < 0.5
-        ? -1.0 : 1.0;
-    float foldRotation = direction * t * sector;
-    float mirroredAngle = abs(
-        mod(angle + PI + foldRotation, sector) - sector * 0.5
-    );
-
+    float mirroredAngle = abs(mod(angle + PI, sector) - sector * 0.5);
     vec2 kaleidoscopeUv = 0.5
         + vec2(cos(mirroredAngle), sin(mirroredAngle))
         * radius / max(aspect, 0.5);
     kaleidoscopeUv = clamp(kaleidoscopeUv, vec2(0.0), vec2(1.0));
 
-    // Gradually fold the image while the fold orientation keeps rotating.
-    // Both source images share this exact mapping and rotation direction.
-    vec2 sharedUv = mix(uv, kaleidoscopeUv, t);
+    // Both images use the exact same fold and direction at every frame.
+    // The shared transform grows into the kaleidoscope, then resolves back
+    // to normal as the outgoing image morphs into the incoming one.
+    float foldAmount = sin(PI * t);
+    vec2 sharedUv = mix(uv, kaleidoscopeUv, foldAmount);
+
     vec4 oldColor = texture(fromSource, sharedUv);
     vec4 newColor = texture(toSource, sharedUv);
-    vec4 movingComposite = mix(oldColor, newColor, t);
-
-    // Reveal the untransformed incoming image instead of unwinding the fold.
-    float settle = smootherstep01((t - 0.88) / 0.12);
-    vec4 finalColor = mix(
-        movingComposite,
-        texture(toSource, uv),
-        settle
-    );
-
-    fragColor = finalColor * qt_Opacity;
+    fragColor = mix(oldColor, newColor, t) * qt_Opacity;
 }
