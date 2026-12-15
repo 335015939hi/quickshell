@@ -18,8 +18,6 @@ layout(std140, binding = 0) uniform buf {
 layout(binding = 1) uniform sampler2D fromSource;
 layout(binding = 2) uniform sampler2D toSource;
 
-const float PI = 3.14159265359;
-
 float smootherstep01(float x) {
     x = clamp(x, 0.0, 1.0);
     return x * x * x * (x * (x * 6.0 - 15.0) + 10.0);
@@ -43,9 +41,8 @@ vec2 rotate2d(vec2 p, float angle) {
     return mat2(c, -s, s, c) * p;
 }
 
-// Randomly positioned Voronoi sites are stored in spatial-hash buckets only
-// to make them searchable. The bucket boundaries are never used as fragment
-// edges: all visible shards are defined by nearest-site bisectors.
+// Random sites are stored in spatial-hash buckets for efficient lookup.
+// The buckets are not rendered: Voronoi bisectors define the fragment shapes.
 vec2 shardSite(vec2 bucket, vec2 seedOffset) {
     vec2 position = hash22(bucket + seedOffset + vec2(12.7, 3.1));
     return bucket + position;
@@ -66,12 +63,9 @@ void main() {
         return;
     }
 
-    float p = smootherstep01(rawProgress);
     float aspect = resolution.x / max(resolution.y, 1.0);
 
-    // This scale is only a spatial hash for randomly scattered sites. A
-    // Voronoi search, not a rectangular tile or polygon lattice, defines
-    // every visible crack and every shard.
+    // A random impact point determines the direction each fragment travels.
     vec2 bucketScale = vec2(8.0 * aspect, 8.0);
     vec2 point = uv * bucketScale;
     vec2 outputBucket = floor(point);
@@ -86,25 +80,11 @@ void main() {
         )
     );
 
-    vec2 corner00 = (vec2(0.0, 0.0) - impactPoint) * vec2(aspect, 1.0);
-    vec2 corner10 = (vec2(1.0, 0.0) - impactPoint) * vec2(aspect, 1.0);
-    vec2 corner01 = (vec2(0.0, 1.0) - impactPoint) * vec2(aspect, 1.0);
-    vec2 corner11 = (vec2(1.0, 1.0) - impactPoint) * vec2(aspect, 1.0);
-    float maxRadius = max(
-        max(length(corner00), length(corner10)),
-        max(length(corner01), length(corner11))
-    );
-
-    // The crack front expands through the shared Voronoi boundary network.
-    float waveProgress = smootherstep01(rawProgress / 0.42);
-    float waveRadius = waveProgress * maxRadius;
-    float waveAA = 0.018;
-
     float bestAlpha = 0.0;
     vec4 bestShard = vec4(0.0);
 
-    // Shards are searched above and around the output pixel because the
-    // fragments fall down as well as flying slightly outward from impact.
+    // Search neighboring sites because displaced fragments can move across
+    // their original spatial-hash buckets.
     for (int y = -3; y <= 1; ++y) {
         for (int x = -2; x <= 2; ++x) {
             vec2 bucket = outputBucket + vec2(float(x), float(y));
@@ -112,10 +92,8 @@ void main() {
             vec2 siteUv = site / bucketScale;
 
             vec2 radial = (siteUv - impactPoint) * vec2(aspect, 1.0);
-            float distanceFromImpact = length(radial);
-            float distanceOrder = clamp(
-                distanceFromImpact / max(maxRadius, 0.001), 0.0, 1.0
-            );
+            vec2 radialDirection = normalize(radial + vec2(0.0001, 0.0));
+            vec2 tangent = vec2(-radialDirection.y, radialDirection.x);
 
             vec2 randomValues = hash22(
                 bucket + seedOffset + vec2(29.1, 73.7)
@@ -123,37 +101,33 @@ void main() {
             float seed = randomValues.x;
             vec2 randomVector = randomValues.yx - 0.5;
 
-            // The impact reaches central pieces first; later pieces are
-            // thrown out with a much stronger downward gravity component.
-            float breakStart = 0.035 + distanceOrder * 0.31 + seed * 0.035;
-            float shardProgress = smootherstep01(
-                (p - breakStart) / max(0.94 - breakStart, 0.001)
+            // Every fragment starts moving as soon as the transition starts.
+            // Small per-fragment speed differences keep the breakup organic.
+            float shardProgress = clamp(
+                rawProgress / (0.76 + seed * 0.12), 0.0, 1.0
             );
             float fall = shardProgress * shardProgress;
 
-            vec2 radialDirection = normalize(radial + vec2(0.0001, 0.0));
-            vec2 tangent = vec2(-radialDirection.y, radialDirection.x);
             vec2 displacementScreen =
-                radialDirection * (0.055 + seed * 0.045) * fall
-                + tangent * randomVector.x * 0.020 * fall
+                radialDirection * (0.065 + seed * 0.055) * fall
+                + tangent * randomVector.x * 0.025 * fall
                 + vec2(
-                    randomVector.y * 0.010 * fall,
-                    (0.30 + seed * 0.16) * fall
+                    randomVector.y * 0.015 * fall,
+                    (0.48 + seed * 0.35) * fall
                 );
             vec2 displacement = displacementScreen
                 * bucketScale / vec2(aspect, 1.0);
 
-            float spin = (seed - 0.5) * 1.35 * fall
-                + randomVector.x * 0.35 * fall;
-            float scale = mix(1.0, 0.90, shardProgress);
+            float spin = (seed - 0.5) * 1.55 * fall
+                + randomVector.x * 0.45 * fall;
+            float scale = mix(1.0, 0.88, shardProgress);
 
-            // Inverse-transform the output pixel into this candidate shard.
+            // Inverse-transform the output pixel into this candidate fragment.
             vec2 sourcePoint = site + rotate2d(
                 point - site - displacement, -spin
             ) / max(scale, 0.001);
 
-            // Check this transformed point against nearby random sites.
-            // The resulting bisectors are the same polygons shown as cracks.
+            // Keep only pixels belonging to this fragment's Voronoi polygon.
             float ownDistance = length(sourcePoint - site);
             float nearestOther = 1e6;
             for (int neighborY = -1; neighborY <= 1; ++neighborY) {
@@ -176,38 +150,15 @@ void main() {
             if (ownDistance >= nearestOther)
                 continue;
 
-            float edgeDistance = nearestOther - ownDistance;
             vec2 sourceUv = sourcePoint / bucketScale;
-            float sourceImpactDistance = length(
-                (sourceUv - impactPoint) * vec2(aspect, 1.0)
-            );
-
-            float crackReached = 1.0 - smoothstep(
-                waveRadius - waveAA,
-                waveRadius + waveAA,
-                sourceImpactDistance
-            );
-            float crackWidth = mix(0.055, 0.090, randomVector.y + 0.5);
-            float crackAA = max(fwidth(edgeDistance) * 1.5, 0.004);
-            float crackEdge = 1.0 - smoothstep(
-                crackWidth, crackWidth + crackAA, edgeDistance
-            );
-            float crack = crackEdge * crackReached;
-
             vec4 shard = texture(
                 fromSource,
                 clamp(sourceUv, vec2(0.001), vec2(0.999))
             );
 
-            // Dark glass fissures remain attached to the moving polygon.
-            shard.rgb = mix(shard.rgb, matugenSurface.rgb, crack * 0.82);
-            float crackFront = exp(
-                -abs(sourceImpactDistance - waveRadius) * 90.0
-            ) * crackEdge * crackReached;
-            shard.rgb += matugenOnSurface.rgb * crackFront * 0.16;
-
+            // Fragments fall and fade away, exposing the incoming wallpaper.
             float shardFade = smootherstep01(
-                (shardProgress - 0.62) / 0.34
+                (shardProgress - 0.60) / 0.36
             );
             float alpha = 1.0 - shardFade;
 
