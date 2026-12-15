@@ -78,7 +78,7 @@ void main() {
 
     float interference = 0.5 + 0.5 * sin(phaseA) * sin(phaseB);
     float threshold = mix(-0.12, 1.12, smootherstep01(p));
-    float reveal = smoothstep(threshold - 0.075, threshold + 0.075, interference);
+    float reveal = smoothstep(interference - 0.075, interference + 0.075, threshold);
 
     vec4 oldColor = fromAt(uv);
     vec4 newColor = toAt(uv);

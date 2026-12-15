@@ -82,14 +82,15 @@ void main() {
     float foldAmount = clamp(distanceToFold / halfWidth, -1.0, 1.0);
     float angle = foldAmount * 0.5 * PI;
     float compression = cos(angle);
-    float displacement = sin(angle) * halfWidth * 0.23;
+    float foldEnvelope = exp(-abs(distanceToFold) / max(halfWidth * 0.8, 0.001));
+    float displacement = sin(angle) * halfWidth * 0.23 * foldEnvelope;
     vec2 foldedUv = clamp(uv + axisUv * displacement, vec2(0.001), vec2(0.999));
 
     vec4 oldPage = fromAt(foldedUv);
     vec4 newPage = toAt(uv);
-    float oldCoverage = 1.0 - smoothstep(-halfWidth, halfWidth, distanceToFold);
+    float oldCoverage = smoothstep(-halfWidth, halfWidth, distanceToFold);
 
-    float faceLight = 0.76 + 0.24 * abs(compression);
+    float faceLight = mix(1.0, 0.76 + 0.24 * abs(compression), foldEnvelope);
     oldPage.rgb *= faceLight;
 
     float crease = exp(-abs(distanceToFold) * 85.0) * sin(PI * p);

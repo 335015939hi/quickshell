@@ -87,7 +87,7 @@ void main() {
     vec4 oldPage = fromAt(curledUv);
     vec4 newPage = toAt(uv);
 
-    float pageCoverage = 1.0 - smoothstep(-radius, radius, distanceToFront);
+    float pageCoverage = smoothstep(-radius, radius, distanceToFront);
     float faceLight = 0.70 + 0.30 * abs(cos(curlAngle));
     oldPage.rgb *= faceLight;
 
