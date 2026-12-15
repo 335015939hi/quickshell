@@ -120,7 +120,7 @@ PageView {
                     Layout.fillWidth: true
                     text: root.transitionTitle(WallpaperService.transitionNames[index])
                     checked: WallpaperService.isTransitionEnabled(index)
-                    onToggle: WallpaperService.setTransitionEnabled(index, !checked)
+                    onToggle: WallpaperService.setTransitionEnabled(index, !WallpaperService.isTransitionEnabled(index))
                 }
             }
 
@@ -157,7 +157,7 @@ PageView {
                         checked: WallpaperService.isTransitionEnabled(transitionEntry.transitionId)
                         onToggle: WallpaperService.setTransitionEnabled(
                             transitionEntry.transitionId,
-                            !checked
+                            !WallpaperService.isTransitionEnabled(transitionEntry.transitionId)
                         )
                     }
 
