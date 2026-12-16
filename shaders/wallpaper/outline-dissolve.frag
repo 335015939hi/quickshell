@@ -75,7 +75,11 @@ float destinationOutline(vec2 uv) {
     float gx = -tl - 2.0 * ml - bl + tr + 2.0 * mr + br;
     float gy = -tl - 2.0 * tc - tr + bl + 2.0 * bc + br;
     float strength = length(vec2(gx, gy)) * 0.25;
-    return smoothstep(0.018, 0.105, strength);
+
+    // A wide soft threshold suppresses weak sky texture while retaining
+    // real edges. fwidth keeps the transition antialiased at the output scale.
+    float edgeAA = max(fwidth(strength) * 1.5, 0.008);
+    return smoothstep(0.012 - edgeAA, 0.135 + edgeAA, strength);
 }
 
 void main() {

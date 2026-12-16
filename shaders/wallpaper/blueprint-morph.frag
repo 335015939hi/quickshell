@@ -58,21 +58,19 @@ float newLuminance(vec2 uv) {
     return luminance(newImage(uv).rgb);
 }
 
-float blueprintLine(float center, float left, float right, float up, float down) {
+float blueprintLine(float left, float right, float up, float down) {
     vec2 gradient = vec2(right - left, down - up);
-    float edges = smoothstep(0.035, 0.17, length(gradient) * 2.8);
+    float strength = length(gradient) * 2.8;
 
-    float contourPhase = fract(center * 11.0);
-    float contourDistance = min(contourPhase, 1.0 - contourPhase);
-    float contours = 1.0 - smoothstep(0.025, 0.075, contourDistance);
-
-    return clamp(max(edges, contours * 0.30), 0.0, 1.0);
+    // Use a broad, continuous gradient response with derivative-based
+    // antialiasing. Do not synthesize luminance isolines: those create
+    // contour bands across smooth regions such as skies and walls.
+    float edgeAA = max(fwidth(strength) * 1.5, 0.008);
+    return smoothstep(0.025 - edgeAA, 0.15 + edgeAA, strength);
 }
 
 float oldBlueprintLine(vec2 uv, vec2 texel) {
-    float center = oldLuminance(uv);
     return blueprintLine(
-        center,
         oldLuminance(uv - vec2(texel.x, 0.0)),
         oldLuminance(uv + vec2(texel.x, 0.0)),
         oldLuminance(uv - vec2(0.0, texel.y)),
@@ -81,9 +79,7 @@ float oldBlueprintLine(vec2 uv, vec2 texel) {
 }
 
 float newBlueprintLine(vec2 uv, vec2 texel) {
-    float center = newLuminance(uv);
     return blueprintLine(
-        center,
         newLuminance(uv - vec2(texel.x, 0.0)),
         newLuminance(uv + vec2(texel.x, 0.0)),
         newLuminance(uv - vec2(0.0, texel.y)),
