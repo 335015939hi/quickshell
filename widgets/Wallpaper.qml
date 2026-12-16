@@ -31,6 +31,7 @@ Rectangle {
 
     // Stop any previous transition.
     function stopAnimations() {
+        matugenColorAnimation.stop();
         fadeAnimation.stop();
         horizontalAnimation.stop();
         verticalAnimation.stop();
@@ -67,7 +68,14 @@ Rectangle {
 
     // Called whenever the service changes its wallpaper.
     function changeWallpaper() {
+        // Preserve the colors currently visible in the shader before Matugen
+        // starts generating the palette for the incoming wallpaper.
+        const currentPalette = currentMatugenPalette();
         stopAnimations();
+        matugenPaletteFrom = currentPalette;
+        matugenPaletteTo = currentPalette;
+        matugenColorProgress = 1.0;
+        matugenColorTargetPending = false;
 
         waitingForImage = false;
         waitingForShader = false;
@@ -179,9 +187,14 @@ Rectangle {
         // source items without changing the pixels available to the shader.
         outgoingImage.opacity = 0;
 
+        // Start any palette update that arrived while the image or shader was
+        // loading. Otherwise the colors remain frozen at the outgoing palette
+        // until Matugen's file watcher reports the incoming palette.
+        shaderRunning = true;
+        startMatugenColorTransition();
+
         // Activate the effect at its exact first-frame state before advancing
         // progress. The warm-up allows the ShaderEffect to bind both textures.
-        shaderRunning = true;
         shaderWarmupTimer.start();
     }
 
@@ -199,6 +212,10 @@ Rectangle {
 
     // Remove the outgoing image after the animation and its visual handoff.
     function finishTransition() {
+        matugenColorAnimation.stop();
+        matugenColorTargetPending = false;
+        syncMatugenPaletteImmediately();
+
         waitingForImage = false;
         waitingForShader = false;
         shaderWarmupTimer.stop();
@@ -234,6 +251,119 @@ Rectangle {
     property bool shaderFrozen: false
     property real shaderProgress: 0
     property real shaderRandomSeed: 0.0
+
+    // The ShaderEffect gets a stable palette snapshot instead of reading
+    // Matugen's live properties directly. This lets the palette move smoothly
+    // even when Matugen finishes after the wallpaper animation has started.
+    property var matugenPaletteFrom: readMatugenPalette()
+    property var matugenPaletteTo: readMatugenPalette()
+    property real matugenColorProgress: 1.0
+    property int matugenColorDuration: transitionDuration
+    property bool matugenColorTargetPending: false
+
+    function readMatugenPalette() {
+        return {
+            primary: Matugen.primary,
+            secondary: Matugen.secondary,
+            tertiary: Matugen.tertiary,
+            surface: Matugen.surface_container,
+            onSurface: Matugen.on_surface,
+            primaryContainer: Matugen.primary_container,
+            onPrimaryContainer: Matugen.on_primary_container
+        };
+    }
+
+    function interpolateMatugenColor(fromColor, toColor, amount) {
+        const t = Math.max(0.0, Math.min(1.0, amount));
+        return Qt.rgba(
+            fromColor.r + (toColor.r - fromColor.r) * t,
+            fromColor.g + (toColor.g - fromColor.g) * t,
+            fromColor.b + (toColor.b - fromColor.b) * t,
+            fromColor.a + (toColor.a - fromColor.a) * t
+        );
+    }
+
+    function matugenColor(name) {
+        return interpolateMatugenColor(
+            matugenPaletteFrom[name],
+            matugenPaletteTo[name],
+            matugenColorProgress
+        );
+    }
+
+    function currentMatugenPalette() {
+        const current = {};
+        const names = Object.keys(matugenPaletteFrom);
+        for (let i = 0; i < names.length; ++i) {
+            const name = names[i];
+            current[name] = matugenColor(name);
+        }
+        return current;
+    }
+
+    function syncMatugenPaletteImmediately() {
+        const palette = readMatugenPalette();
+        matugenPaletteFrom = palette;
+        matugenPaletteTo = palette;
+        matugenColorProgress = 1.0;
+        matugenColorTargetPending = false;
+    }
+
+    function startMatugenColorTransition() {
+        if (!matugenColorTargetPending)
+            return;
+
+        matugenColorAnimation.stop();
+        matugenColorProgress = 0.0;
+        matugenColorDuration = transitionDuration;
+        matugenColorTargetPending = false;
+        matugenColorAnimation.start();
+    }
+
+    function handleMatugenPaletteChanged() {
+        const targetPalette = readMatugenPalette();
+
+        // Native image transitions do not use palette uniforms. Shader
+        // transitions defer the color animation until their effect is ready.
+        if (!shaderTransitionSelected) {
+            syncMatugenPaletteImmediately();
+            return;
+        }
+
+        if (waitingForImage || waitingForShader) {
+            // Keep the original palette as the start point if Matugen reloads
+            // more than once while images or the shader are still preparing.
+            matugenPaletteTo = targetPalette;
+            matugenColorTargetPending = true;
+            return;
+        }
+
+        if (shaderRunning) {
+            // If Matugen changes again mid-transition, start from the color
+            // currently on screen and smoothly retarget to the newest palette.
+            const currentPalette = currentMatugenPalette();
+            matugenColorAnimation.stop();
+            matugenPaletteFrom = currentPalette;
+            matugenPaletteTo = targetPalette;
+            matugenColorProgress = 0.0;
+            matugenColorDuration = Math.max(
+                100,
+                Math.round(transitionDuration * Math.max(0.15, 1.0 - shaderProgress))
+            );
+            matugenColorAnimation.start();
+            return;
+        }
+
+        syncMatugenPaletteImmediately();
+    }
+
+    Connections {
+        target: Matugen
+
+        function onPaletteChanged() {
+            root.handleMatugenPaletteChanged();
+        }
+    }
 
     Connections {
         target: ShaderService
@@ -351,13 +481,13 @@ Rectangle {
                 )
                 property vector2d toImageSize: Qt.vector2d(Math.max(incomingImage.implicitWidth, 1), Math.max(incomingImage.implicitHeight, 1))
 
-                property color matugenPrimary: Matugen.primary
-                property color matugenSecondary: Matugen.secondary
-                property color matugenTertiary: Matugen.tertiary
-                property color matugenSurface: Matugen.surface_container
-                property color matugenOnSurface: Matugen.on_surface
-                property color matugenPrimaryContainer: Matugen.primary_container
-                property color matugenOnPrimaryContainer: Matugen.on_primary_container
+                property color matugenPrimary: root.matugenColor("primary")
+                property color matugenSecondary: root.matugenColor("secondary")
+                property color matugenTertiary: root.matugenColor("tertiary")
+                property color matugenSurface: root.matugenColor("surface")
+                property color matugenOnSurface: root.matugenColor("onSurface")
+                property color matugenPrimaryContainer: root.matugenColor("primaryContainer")
+                property color matugenOnPrimaryContainer: root.matugenColor("onPrimaryContainer")
 
                 fragmentShader: ShaderService.compiledShaders[WallpaperService.shaderKeyForTransition(root.activeTransition)]
             }
@@ -367,6 +497,16 @@ Rectangle {
     // ----------------------------------------
     // Animations
     // ----------------------------------------
+
+    NumberAnimation {
+        id: matugenColorAnimation
+        target: root
+        property: "matugenColorProgress"
+        from: 0.0
+        to: 1.0
+        duration: Math.max(root.matugenColorDuration, 1)
+        easing.type: Easing.InOutCubic
+    }
 
     NumberAnimation {
         id: shaderAnimation
