@@ -43,11 +43,24 @@ PageView {
                 text: WallpaperService.shuffleIntervalSeconds + ""
                 onAccepted: {
                     const seconds = Number(text);
-                    if (!Number.isSafeInteger(seconds) || seconds < 0 || seconds > 86400) {
+                    if (!Number.isSafeInteger(seconds) || seconds < 0 || seconds > 2147483) {
                         text = WallpaperService.shuffleIntervalSeconds + "";
                         return;
                     }
                     WallpaperService.shuffleIntervalSeconds = seconds;
+                }
+            }
+            Rows.Input {
+                Layout.fillWidth: true
+                label: "Shuffle interval on lock screen"
+                text: WallpaperService.shuffleIntervalSecondsLockScreen + ""
+                onAccepted: {
+                    const seconds = Number(text);
+                    if (!Number.isSafeInteger(seconds) || seconds < 0 || seconds > 2147483) {
+                        text = WallpaperService.shuffleIntervalSecondsLockScreen + "";
+                        return;
+                    }
+                    WallpaperService.shuffleIntervalSecondsLockScreen = seconds;
                 }
             }
 

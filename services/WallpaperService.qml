@@ -23,6 +23,7 @@ Singleton {
     property int transitionDuration: Globals.animationTime * 16
     property string wallpaperDirPath: ""
     property int shuffleIntervalSeconds: 0
+    property int shuffleIntervalSecondsLockScreen: 0
     property var _wallpaperList: []
     property string wallpaperScanError: ""
 
@@ -125,7 +126,7 @@ Singleton {
 
     Timer {
         id: wallpaperShuffleTimer
-        interval: root.shuffleIntervalSeconds * 1000
+        interval: (Globals.screenLocked ? root.shuffleIntervalSecondsLockScreen : root.shuffleIntervalSeconds) * 1000
         repeat: true
         running: root._initialized && root.shuffleIntervalSeconds > 0 && root._wallpaperList.length > 1
         onTriggered: root.shuffleWallpaper()
@@ -190,9 +191,15 @@ Singleton {
     onShuffleIntervalSecondsChanged: {
         if (!root._initialized)
             return;
-
         Config.write("wallpaper-shuffle-interval-seconds", root.shuffleIntervalSeconds);
-        if (root.shuffleIntervalSeconds > 0 && root._wallpaperList.length > 1)
+        if (!Globals.screenLocked && root.shuffleIntervalSeconds > 0 && root._wallpaperList.length > 1)
+            wallpaperShuffleTimer.restart();
+    }
+    onShuffleIntervalSecondsLockScreenChanged: {
+        if (!root._initialized)
+            return;
+        Config.write("wallpaper-shuffle-interval-seconds-lock-screen", root.shuffleIntervalSecondsLockScreen);
+        if (Globals.screenLocked && root.shuffleIntervalSeconds > 0 && root._wallpaperList.length > 1)
             wallpaperShuffleTimer.restart();
     }
 
@@ -218,8 +225,12 @@ Singleton {
         root.wallpaperDirPath = x === undefined ? (Quickshell.env("HOME") || "") + "/Pictures/wallpapers" : x;
 
         x = Config.read("wallpaper-shuffle-interval-seconds");
-        if (Number.isSafeInteger(x) && x >= 0 && x <= 86400)
+        if (Number.isSafeInteger(x) && x >= 0 && x <= 2147483)
             root.shuffleIntervalSeconds = x;
+
+        x = Config.read("wallpaper-shuffle-interval-seconds-lock-screen");
+        if (Number.isSafeInteger(x) && x >= 0 && x <= 2147483)
+            root.shuffleIntervalSecondsLockScreen = x;
 
         root._initialized = true;
         root._scanWallpapers();
@@ -289,6 +300,10 @@ Singleton {
 
     Connections {
         target: Globals
+
+        function onScreenLockChanged() {
+            shuffleTimer.restart();
+        }
 
         function onDarkModeChanged() {
             root.applyTheme();
