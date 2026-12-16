@@ -301,7 +301,7 @@ Singleton {
     Connections {
         target: Globals
 
-        function onScreenLockChanged() {
+        function onScreenLockedChanged() {
             shuffleTimer.restart();
         }
 
