@@ -21,7 +21,13 @@ layout(binding = 2) uniform sampler2D toSource;
 // Each channel transitions uniformly across the entire image. The random
 // seed is supplied once per wallpaper change by Wallpaper.qml's Math.random().
 float channelProgress(float p, int stage) {
-    float localProgress = clamp(p * 3.0 - float(stage), 0.0, 1.0);
+    // Start channels 12% of the transition apart, but let each channel
+    // crossfade over 76% of the total duration. The fades therefore overlap
+    // instead of one channel finishing before the next begins.
+    const float stagger = 0.12;
+    const float duration = 0.76;
+    float start = float(stage) * stagger;
+    float localProgress = clamp((p - start) / duration, 0.0, 1.0);
     return smoothstep(0.0, 1.0, localProgress);
 }
 
