@@ -18,6 +18,11 @@ layout(std140, binding = 0) uniform buf {
 layout(binding = 1) uniform sampler2D fromSource;
 layout(binding = 2) uniform sampler2D toSource;
 
+// Fixed per-transition variant: luma-reveal-old-red
+const bool USE_OLD_IMAGE = true;
+// 0 = bright first, 1 = dark first, 2 = red first, 3 = green first, 4 = blue first.
+const int ORDER_MODE = 2;
+
 float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
     p += dot(p, p + vec2(45.32));
@@ -69,30 +74,30 @@ void main() {
         return;
     }
 
-    // Select one of four variants once per transition from the transition seed:
-    // 0: new-image luminance, dark first (the original luma-reveal behavior)
-    // 1: new-image luminance, bright first
-    // 2: old-image luminance, bright first
-    // 3: old-image luminance, dark first
-    float variantNoise = hash21(vec2(
-        randomSeed * 127.1,
-        randomSeed * 311.7
-    ));
-    int variant = int(floor(variantNoise * 4.0));
+    // The selected source controls the ordering field, not the image being
+    // composited: every variant still reveals the new wallpaper over the old.
+    vec3 orderingColor = USE_OLD_IMAGE ? oldColor.rgb : newColor.rgb;
 
-    bool useOldBrightness = variant >= 2;
-    bool brightFirst = variant == 1 || variant == 2;
-
-    vec3 orderingColor = useOldBrightness ? oldColor.rgb : newColor.rgb;
-
-    // Keep the original luma-reveal FBM field and edge softness for every mode.
+    // Keep the original luma-reveal FBM field and edge softness unchanged.
     vec2 seedOffset = vec2(randomSeed * 83.1, randomSeed * 197.7);
     float grain = fbm(uv * resolution / 95.0 + seedOffset) - 0.5;
-    float score = luminance(orderingColor) + grain * 0.24;
 
-    // Invert the luminance score, rather than changing the noise or edge,
-    // when the brightest regions should appear first.
-    if (brightFirst)
+    float score;
+    if (ORDER_MODE <= 1) {
+        score = luminance(orderingColor);
+    } else if (ORDER_MODE == 2) {
+        score = orderingColor.r;
+    } else if (ORDER_MODE == 3) {
+        score = orderingColor.g;
+    } else {
+        score = orderingColor.b;
+    }
+
+    score += grain * 0.24;
+
+    // Dark-first uses low values first. Bright and color-channel modes use
+    // high values first, so the strongest selected component appears earliest.
+    if (ORDER_MODE != 1)
         score = 1.0 - score;
 
     float threshold = mix(-0.14, 1.14, p);
