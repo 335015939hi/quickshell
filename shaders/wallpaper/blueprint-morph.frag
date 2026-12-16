@@ -50,12 +50,15 @@ float luminance(vec3 color) {
     return dot(color, vec3(0.2126, 0.7152, 0.0722));
 }
 
+// Match outline-dissolve's edge-detection sampling: operate directly on
+// the source textures in normalized UV space. The visible old/new color
+// layers still use oldImage()/newImage() for PreserveAspectCrop rendering.
 float oldLuminance(vec2 uv) {
-    return luminance(oldImage(uv).rgb);
+    return luminance(texture(fromSource, clamp(uv, vec2(0.0), vec2(1.0))).rgb);
 }
 
 float newLuminance(vec2 uv) {
-    return luminance(newImage(uv).rgb);
+    return luminance(texture(toSource, clamp(uv, vec2(0.0), vec2(1.0))).rgb);
 }
 
 float blueprintSampleLuminance(vec2 uv, bool useOldImage) {
