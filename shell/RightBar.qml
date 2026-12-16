@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import qs.widgets
 import qs
+import qs.rows as Rows
 import qs.services
 
 Slide {
@@ -56,57 +57,55 @@ Slide {
                     title: ""
                     component: Component {
                         ColumnLayout {
-                            Layout.fillHeight: true
-                            Layout.fillWidth: true
-                            Clock {
-                                Layout.alignment: Qt.AlignHCenter
-                                format: "dddd, MMMM d, yyyy\nhh:mm:ss"
-                                textSize: 24
-                                color: Matugen.on_surface
-                                horizontalAlignment: Text.AlignHCenter
-                            }
-                            Flow {
+                            ScrollColumnLayout {
+                                Layout.fillHeight: true
                                 Layout.fillWidth: true
-                                spacing: Globals.spacing
-                                Battery {
+                                Clock {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    format: "dddd, MMMM d, yyyy\nhh:mm:ss"
+                                    textSize: 24
+                                    color: Matugen.on_surface
+                                    horizontalAlignment: Text.AlignHCenter
+                                }
+                                BrightnessSlider {}
+                                AudioSlider {}
+                                CaffeineSlider {
                                     pageStack: stack
                                 }
-                                NetworkButton {
+                                BatteryRow {
                                     pageStack: stack
                                 }
-                                NotificationButton {
+                                NetworkRow {
                                     pageStack: stack
                                 }
-                                WallpaperPickerButton {
+                                BluetoothRow {
                                     pageStack: stack
                                 }
-                                BluetoothButton {
+                                NotificationRow {
                                     pageStack: stack
                                 }
-                                ScreenRecordButton {
+                                WallpaperRow {
                                     pageStack: stack
                                 }
-                                IconButton {
-                                    icon: "preferences-system-symbolic"
+                                ScreenRecordRow {
+                                    pageStack: stack
+                                }
+
+                                Rows.Row {
+                                    Icon {
+                                        icon: "preferences-system-symbolic"
+                                    }
+                                    Text {
+                                        text: "Settings"
+                                        color: Matugen.on_surface
+                                        Layout.fillWidth: true
+                                    }
                                     onClicked: stack.pushPageView(shellConfigPage)
                                     ShellConfigPage {
                                         id: shellConfigPage
                                     }
                                     tooltip: "Settings"
                                 }
-                            }
-                            BrightnessSlider {
-                                Layout.fillWidth: true
-                            }
-                            AudioSlider {
-                                Layout.fillWidth: true
-                            }
-                            CaffeineSlider {
-                                pageStack: stack
-                                Layout.fillWidth: true
-                            }
-                            Item {
-                                Layout.fillHeight: true
                             }
                             Item {
                                 Layout.fillWidth: true
