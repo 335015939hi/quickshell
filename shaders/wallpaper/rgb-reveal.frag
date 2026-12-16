@@ -24,8 +24,8 @@ float channelProgress(float p, int stage) {
     // Start channels 12% of the transition apart, but let each channel
     // crossfade over 76% of the total duration. The fades therefore overlap
     // instead of one channel finishing before the next begins.
-    const float stagger = 0.12;
-    const float duration = 0.76;
+    const float stagger = 0.21666667;
+    const float duration = 0.56666667;
     float start = float(stage) * stagger;
     float localProgress = clamp((p - start) / duration, 0.0, 1.0);
     return smoothstep(0.0, 1.0, localProgress);
