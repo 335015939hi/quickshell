@@ -66,7 +66,7 @@ float blueprintLine(float left, float right, float up, float down) {
     // antialiasing. Do not synthesize luminance isolines: those create
     // contour bands across smooth regions such as skies and walls.
     float edgeAA = max(fwidth(strength) * 1.5, 0.008);
-    return smoothstep(0.0275 - edgeAA, 0.165 + edgeAA, strength);
+    return smoothstep(0.0132 - edgeAA, 0.1485 + edgeAA, strength);
 }
 
 float oldBlueprintLine(vec2 uv, vec2 texel) {
