@@ -13,7 +13,8 @@ Slide {
     edge: "right"
     slideWidth: 500
     focusable: true
-    suspendAutoHide: false
+    suspendAutoHide: _suspendAutoHide > 0
+    property int _suspendAutoHide: 0
 
     onHide: function () {}
     //border
@@ -46,8 +47,9 @@ Slide {
                 Layout.fillHeight: true
                 Layout.fillWidth: true
                 initialPageView: defaultPageView
+
                 onBusyChanged: {
-                    root.suspendAutoHide = stack.busy;
+                    root._suspendAutoHide += busy ? 1 : -1;
                 }
 
                 onExit: root.expanded = false
@@ -105,6 +107,14 @@ Slide {
                                         id: shellConfigPage
                                     }
                                     tooltip: "Settings"
+                                }
+
+                                SystemTrayColumn {
+                                    id: systray
+                                    property bool isBusy: busy > 0
+                                    onIsBusyChanged: {
+                                        root._suspendAutoHide += isBusy > 0 ? 1 : -1;
+                                    }
                                 }
                             }
                             Item {
