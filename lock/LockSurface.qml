@@ -10,7 +10,7 @@ WlSessionLockSurface {
     required property WlSessionLock sessionLock
     required property bool unlockRequested
 
-    color: "transparent"
+    color: page.opacity === 1 ? "#000000" : "transparent"
     property bool initialized: false
 
     function initialize() {

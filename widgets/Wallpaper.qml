@@ -22,7 +22,7 @@ Rectangle {
     property bool waitingForImage: false
     readonly property bool shaderTransitionSelected: WallpaperService.isShaderTransition(activeTransition)
 
-    color: "#000000"
+    color: "transparent"
 
     // Used by the wipe transition.
     // 0 = completely hidden
@@ -110,8 +110,7 @@ Rectangle {
             return;
 
         // Do not start until both direct Image samplers have valid textures.
-        if (shaderTransitionSelected && outgoingSource !== "" &&
-            outgoingImage.status !== Image.Ready) {
+        if (shaderTransitionSelected && outgoingSource !== "" && outgoingImage.status !== Image.Ready) {
             if (outgoingImage.status === Image.Error) {
                 waitingForImage = false;
                 incomingImage.opacity = 0;
@@ -275,20 +274,11 @@ Rectangle {
 
     function interpolateMatugenColor(fromColor, toColor, amount) {
         const t = Math.max(0.0, Math.min(1.0, amount));
-        return Qt.rgba(
-            fromColor.r + (toColor.r - fromColor.r) * t,
-            fromColor.g + (toColor.g - fromColor.g) * t,
-            fromColor.b + (toColor.b - fromColor.b) * t,
-            fromColor.a + (toColor.a - fromColor.a) * t
-        );
+        return Qt.rgba(fromColor.r + (toColor.r - fromColor.r) * t, fromColor.g + (toColor.g - fromColor.g) * t, fromColor.b + (toColor.b - fromColor.b) * t, fromColor.a + (toColor.a - fromColor.a) * t);
     }
 
     function matugenColor(name) {
-        return interpolateMatugenColor(
-            matugenPaletteFrom[name],
-            matugenPaletteTo[name],
-            matugenColorProgress
-        );
+        return interpolateMatugenColor(matugenPaletteFrom[name], matugenPaletteTo[name], matugenColorProgress);
     }
 
     function currentMatugenPalette() {
@@ -346,10 +336,7 @@ Rectangle {
             matugenPaletteFrom = currentPalette;
             matugenPaletteTo = targetPalette;
             matugenColorProgress = 0.0;
-            matugenColorDuration = Math.max(
-                100,
-                Math.round(transitionDuration * Math.max(0.15, 1.0 - shaderProgress))
-            );
+            matugenColorDuration = Math.max(100, Math.round(transitionDuration * Math.max(0.15, 1.0 - shaderProgress)));
             matugenColorAnimation.start();
             return;
         }
@@ -475,10 +462,7 @@ Rectangle {
                 property real progress: root.shaderProgress
                 property real randomSeed: root.shaderRandomSeed
                 property vector2d resolution: Qt.vector2d(Math.max(root.width, 1), Math.max(root.height, 1))
-                property vector2d fromImageSize: Qt.vector2d(
-                    Math.max(root.shaderFrozen ? incomingImage.implicitWidth : outgoingImage.implicitWidth, 1),
-                    Math.max(root.shaderFrozen ? incomingImage.implicitHeight : outgoingImage.implicitHeight, 1)
-                )
+                property vector2d fromImageSize: Qt.vector2d(Math.max(root.shaderFrozen ? incomingImage.implicitWidth : outgoingImage.implicitWidth, 1), Math.max(root.shaderFrozen ? incomingImage.implicitHeight : outgoingImage.implicitHeight, 1))
                 property vector2d toImageSize: Qt.vector2d(Math.max(incomingImage.implicitWidth, 1), Math.max(incomingImage.implicitHeight, 1))
 
                 property color matugenPrimary: root.matugenColor("primary")
