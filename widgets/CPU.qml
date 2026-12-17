@@ -33,16 +33,19 @@ ColumnLayout {
         id: titleRowHoverArea
         Layout.fillWidth: true
         height: titleRow.height + 2 * Globals.spacing
+        enabled: pageStack !== null
+        focusPolicy: Qt.StrongFocus
+        onClicked: {
+            if (root.pageStack) {
+                root.pageStack.pushPageView(configPage);
+            }
+        }
+
         Text {
             id: titleRow
             anchors.centerIn: parent
             text: "CPU"
             color: Matugen.on_surface
-        }
-        onClicked: {
-            if (root.pageStack) {
-                root.pageStack.pushPageView(configPage);
-            }
         }
     }
 
@@ -50,7 +53,12 @@ ColumnLayout {
         id: dataRoot
         Layout.fillWidth: true
         Layout.fillHeight: true
-        radius: titleRowHoverArea.radius
+
+        onClicked: mouse => {
+            if (mouse)
+                focus = false;
+            styleIndex = (styleIndex + 1) % availableStyles.length;
+        }
 
         StackView {
             id: stack
@@ -171,35 +179,42 @@ ColumnLayout {
         }
         Component {
             id: stylePerCoreGraph
-            Graph {
-                id: perCoreGraph
-                series: CPUService.usagePerCore
-                minValue: 0
-                maxValue: 10000
-                labelScale: 1 / 100
-                unit: "%"
-                fillColors: Array.from({
-                    length: CPUService.coreCount
-                }, (_, i) => {
-                    return Globals.rotateHue(Matugen.primary_a, (i - (CPUService.coreCount / 2)) * 5);
-                })
-                lineColors: Array.from({
-                    length: CPUService.coreCount
-                }, (_, i) => {
-                    return Globals.rotateHue(Matugen.primary, (i - (CPUService.coreCount / 2)) * 5);
-                })
+            Flow {
+                id: flow
+                spacing: Globals.spacing
+                property int columns: {
+                    const c = CPUService.coreCount;
+                    if (c === 0)
+                        return 0;
+                    const col = Math.round(Math.sqrt(c * width / height));
+                    const row = Math.round(Math.sqrt(c * height / width));
 
-                Connections {
-                    target: CPUService
-                    function onUpdate() {
-                        perCoreGraph.refresh();
+                    //console.log("col=" + col + " row=" + row + " height/row=" + (height / row) + " width/col=" + (width / col));
+                    if (height / row > width / col) {
+                        return col;
+                    } else {
+                        return Math.ceil(c / row);
+                    }
+                }
+                Repeater {
+                    model: CPUService.coreCount
+                    delegate: Graph {
+                        required property var index
+                        width: flow.width / flow.columns - Globals.spacing
+                        height: flow.height / Math.ceil(CPUService.coreCount / flow.columns) - Globals.spacing
+                        labelEnabled: index % flow.columns === 0
+
+                        series: {
+                            root._update;
+                            return [CPUService.usagePerCore[index]];
+                        }
+                        minValue: 0
+                        maxValue: 10000
+                        labelScale: 1 / 100
+                        unit: "%"
                     }
                 }
             }
-        }
-
-        onClicked: {
-            styleIndex = (styleIndex + 1) % availableStyles.length;
         }
     }
     Component.onCompleted: {

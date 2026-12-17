@@ -25,9 +25,11 @@
  *     labelScale: 1
  *     labelOffset: 0
  *     unit: "%"
+ *     labelEnabled: true // Show/hide Y-axis tick labels.
  *
  *     // Appearance.
  *     axisColor: Matugen.on_surface
+ *     gridLineColor: Matugen.on_surface_a
  *     lineWidth: 1.5
  *     labelFont: Application.font
  *     yTickCount: 4
@@ -66,13 +68,15 @@ Canvas {
     property var fillColors: [Matugen.primary_a]
     property var lineColors: [Matugen.primary]
 
-    // Axis appearance.
+    // Axis and grid appearance.
     property color axisColor: Matugen.on_surface
+    property color gridLineColor: Matugen.on_surface_a
     property string unit: ""
 
     // Label transformation.
     property real labelScale: 1
     property real labelOffset: 0
+    property bool labelEnabled: true
 
     // null means automatic.
     property var minValue: null
@@ -98,16 +102,6 @@ Canvas {
         return unit.length > 0 ? text + " " + unit : text;
     }
 
-    function getFontSize() {
-        if (labelFont.pixelSize > 0)
-            return labelFont.pixelSize;
-
-        if (labelFont.pointSize > 0)
-            return labelFont.pointSize * 4 / 3;
-
-        return 10;
-    }
-
     function getCanvasFont() {
         const size = labelFont.pixelSize > 0 ? labelFont.pixelSize + "px" : labelFont.pointSize > 0 ? labelFont.pointSize + "pt" : "10px";
 
@@ -122,9 +116,11 @@ Canvas {
     onFillColorsChanged: requestPaint()
     onLineColorsChanged: requestPaint()
     onAxisColorChanged: requestPaint()
+    onGridLineColorChanged: requestPaint()
     onUnitChanged: requestPaint()
     onLabelScaleChanged: requestPaint()
     onLabelOffsetChanged: requestPaint()
+    onLabelEnabledChanged: requestPaint()
     onMinValueChanged: requestPaint()
     onMaxValueChanged: requestPaint()
     onLineWidthChanged: requestPaint()
@@ -210,32 +206,27 @@ Canvas {
         // ------------------------------------------------
 
         const ticks = Math.max(1, Math.min(8, yTickCount | 0));
-        const fontSize = getFontSize();
-
-        ctx.font = getCanvasFont();
-
         const labels = [];
         let labelWidth = 0;
 
-        for (let i = 0; i <= ticks; i++) {
-            const value = max - range * i / ticks;
-            const label = formatTick(value);
+        if (labelEnabled) {
+            ctx.font = getCanvasFont();
 
-            labels.push(label);
+            for (let i = 0; i <= ticks; i++) {
+                const value = max - range * i / ticks;
+                const label = formatTick(value);
+                labels.push(label);
 
-            const measuredWidth = ctx.measureText(label).width;
-
-            if (measuredWidth > labelWidth)
-                labelWidth = measuredWidth;
+                labelWidth = Math.max(labelWidth, ctx.measureText(label).width);
+            }
         }
 
-        const left = Math.ceil(labelWidth) + 6;
+        // Keep the plot height unchanged. When labels are enabled, reserve
+        // enough horizontal space for them outside the plot on the left.
+        const left = labelEnabled ? Math.ceil(labelWidth) + 8 : 2;
         const right = w - 2;
-
-        const verticalPadding = Math.ceil(fontSize * 0.65) + 2;
-
-        const top = verticalPadding;
-        const bottom = h - verticalPadding;
+        const top = 2;
+        const bottom = h - 2;
 
         const graphWidth = right - left;
         const graphHeight = bottom - top;
@@ -309,6 +300,17 @@ Canvas {
             ctx.fill();
         }
 
+        // Draw horizontal grid lines at the same Y positions as the tick labels.
+        ctx.beginPath();
+        for (let i = 0; i <= ticks; i++) {
+            const y = top + graphHeight * i / ticks;
+            ctx.moveTo(left, y);
+            ctx.lineTo(right, y);
+        }
+        ctx.strokeStyle = gridLineColor;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
         // 3b. Draw all series lines.
 
         ctx.lineWidth = Math.max(0.1, lineWidth);
@@ -370,14 +372,19 @@ Canvas {
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        ctx.font = getCanvasFont();
-        ctx.fillStyle = axisColor;
-        ctx.textAlign = "right";
-        ctx.textBaseline = "middle";
+        if (labelEnabled) {
+            ctx.font = getCanvasFont();
+            ctx.fillStyle = axisColor;
+            ctx.textAlign = "right";
+            ctx.textBaseline = "middle";
 
-        for (let i = 0; i <= ticks; i++) {
-            const y = top + graphHeight * i / ticks;
-            ctx.fillText(labels[i], left - 5, y);
+            for (let i = 0; i <= ticks; i++) {
+                const y = top + graphHeight * i / ticks;
+
+                // Keep labels outside the plot, with a small gap before its Y-axis.
+                ctx.textBaseline = i === 0 ? "top" : i === ticks ? "bottom" : "middle";
+                ctx.fillText(labels[i], left - 6, y);
+            }
         }
     }
 }

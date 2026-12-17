@@ -29,7 +29,9 @@ Slide {
     }
 
     property int cPULastIndex: 0
-    property var cPUStyles: ["average", "per-core-vertical", "graph"]
+    readonly property var cPUStyles: ["average", "per-core-vertical", "graph", "per-core-graph"]
+    property int rAMLastIndex: 0
+    readonly property var rAMStyles: ["bar", "graph"]
 
     Loader {
         height: parent.height
@@ -49,29 +51,27 @@ Slide {
                 PageView {
                     id: defaultPageView
                     component: Component {
-                        ScrollView {
+                        RowLayout {
                             id: defaultPage
                             Layout.fillHeight: true
                             Layout.fillWidth: true
-                            contentHeight: availableHeight
-                            ScrollBar.vertical.policy: ScrollBar.AlwaysOff
-                            ScrollBar.horizontal.policy: ScrollBar.AsNeeded
-                            Flow {
+                            CPU {
                                 Layout.fillHeight: true
                                 Layout.fillWidth: true
-                                CPU {
-                                    width: 2 * height
-                                    height: defaultPage.height
-                                    pageStack: stack
-                                    styleIndex: root.cPULastIndex
-                                    availableStyles: root.cPUStyles
-                                    onStyleIndexChanged: {
-                                        root.cPULastIndex = styleIndex;
-                                    }
+                                pageStack: stack
+                                styleIndex: root.cPULastIndex
+                                availableStyles: root.cPUStyles
+                                onStyleIndexChanged: {
+                                    root.cPULastIndex = styleIndex;
                                 }
-                                RAM {
-                                    width: 6 * height
-                                    height: defaultPage.height / 2
+                            }
+                            RAM {
+                                Layout.fillHeight: true
+                                Layout.fillWidth: true
+                                styleIndex: root.rAMLastIndex
+                                availableStyles: root.rAMStyles
+                                onStyleIndexChanged: {
+                                    root.rAMLastIndex = styleIndex;
                                 }
                             }
                         }
