@@ -50,45 +50,50 @@ float luminance(vec3 color) {
     return dot(color, vec3(0.2126, 0.7152, 0.0722));
 }
 
+// Match outline-dissolve's edge-detection sampling: operate directly on
+// the source textures in normalized UV space. The visible old/new color
+// layers still use oldImage()/newImage() for PreserveAspectCrop rendering.
 float oldLuminance(vec2 uv) {
-    return luminance(oldImage(uv).rgb);
+    return luminance(texture(fromSource, clamp(uv, vec2(0.0), vec2(1.0))).rgb);
 }
 
 float newLuminance(vec2 uv) {
-    return luminance(newImage(uv).rgb);
+    return luminance(texture(toSource, clamp(uv, vec2(0.0), vec2(1.0))).rgb);
 }
 
-float blueprintLine(float center, float left, float right, float up, float down) {
-    vec2 gradient = vec2(right - left, down - up);
-    float edges = smoothstep(0.035, 0.17, length(gradient) * 2.8);
-
-    float contourPhase = fract(center * 11.0);
-    float contourDistance = min(contourPhase, 1.0 - contourPhase);
-    float contours = 1.0 - smoothstep(0.025, 0.075, contourDistance);
-
-    return clamp(max(edges, contours * 0.30), 0.0, 1.0);
+float blueprintSampleLuminance(vec2 uv, bool useOldImage) {
+    return useOldImage ? oldLuminance(uv) : newLuminance(uv);
 }
 
-float oldBlueprintLine(vec2 uv, vec2 texel) {
-    float center = oldLuminance(uv);
-    return blueprintLine(
-        center,
-        oldLuminance(uv - vec2(texel.x, 0.0)),
-        oldLuminance(uv + vec2(texel.x, 0.0)),
-        oldLuminance(uv - vec2(0.0, texel.y)),
-        oldLuminance(uv + vec2(0.0, texel.y))
-    );
+// Use the same 3x3 Sobel operator and response curve as outline-dissolve.
+// Sampling goes through the old/new image helpers so blueprint-morph retains
+// its PreserveAspectCrop handling for wallpapers with different dimensions.
+float blueprintLine(vec2 uv, bool useOldImage) {
+    vec2 texel = 1.0 / max(resolution, vec2(1.0));
+
+    float tl = blueprintSampleLuminance(uv + texel * vec2(-1.0, -1.0), useOldImage);
+    float tc = blueprintSampleLuminance(uv + texel * vec2( 0.0, -1.0), useOldImage);
+    float tr = blueprintSampleLuminance(uv + texel * vec2( 1.0, -1.0), useOldImage);
+    float ml = blueprintSampleLuminance(uv + texel * vec2(-1.0,  0.0), useOldImage);
+    float mr = blueprintSampleLuminance(uv + texel * vec2( 1.0,  0.0), useOldImage);
+    float bl = blueprintSampleLuminance(uv + texel * vec2(-1.0,  1.0), useOldImage);
+    float bc = blueprintSampleLuminance(uv + texel * vec2( 0.0,  1.0), useOldImage);
+    float br = blueprintSampleLuminance(uv + texel * vec2( 1.0,  1.0), useOldImage);
+
+    float gx = -tl - 2.0 * ml - bl + tr + 2.0 * mr + br;
+    float gy = -tl - 2.0 * tc - tr + bl + 2.0 * bc + br;
+    float strength = length(vec2(gx, gy)) * 0.25;
+
+    float edgeAA = max(fwidth(strength) * 1.5, 0.008);
+    return smoothstep(0.0132 - edgeAA, 0.1485 + edgeAA, strength);
 }
 
-float newBlueprintLine(vec2 uv, vec2 texel) {
-    float center = newLuminance(uv);
-    return blueprintLine(
-        center,
-        newLuminance(uv - vec2(texel.x, 0.0)),
-        newLuminance(uv + vec2(texel.x, 0.0)),
-        newLuminance(uv - vec2(0.0, texel.y)),
-        newLuminance(uv + vec2(0.0, texel.y))
-    );
+float oldBlueprintLine(vec2 uv) {
+    return blueprintLine(uv, true);
+}
+
+float newBlueprintLine(vec2 uv) {
+    return blueprintLine(uv, false);
 }
 
 // Estimate a local old-to-new displacement using a small Lucas-Kanade
@@ -187,13 +192,12 @@ void main() {
         return;
     }
 
-    vec2 texel = 1.25 / max(resolution, vec2(1.0));
     vec3 result;
 
     // Phase 1: develop the current wallpaper into its blueprint.
     if (p < 0.30) {
         float phase = smootherstep01(p / 0.30);
-        float lines = oldBlueprintLine(uv, texel);
+        float lines = oldBlueprintLine(uv);
         vec3 oldBlueprint = blueprintColor(lines);
         result = mix(oldColor.rgb, oldBlueprint, phase);
     }
@@ -209,8 +213,8 @@ void main() {
         vec2 oldUv = clamp(uv - flow * phase, vec2(0.001), vec2(0.999));
         vec2 newUv = clamp(uv + flow * (1.0 - phase), vec2(0.001), vec2(0.999));
 
-        float oldLines = oldBlueprintLine(oldUv, texel);
-        float newLines = newBlueprintLine(newUv, texel);
+        float oldLines = oldBlueprintLine(oldUv);
+        float newLines = newBlueprintLine(newUv);
         float morphLines = mix(oldLines, newLines, phase);
 
         result = blueprintColor(morphLines);
@@ -218,7 +222,7 @@ void main() {
     // Phase 3: resolve the transported new blueprint into the full-color image.
     else {
         float phase = smootherstep01((p - 0.70) / 0.30);
-        float lines = newBlueprintLine(uv, texel);
+        float lines = newBlueprintLine(uv);
         vec3 newBlueprint = blueprintColor(lines);
         result = mix(newBlueprint, newColor.rgb, phase);
     }
