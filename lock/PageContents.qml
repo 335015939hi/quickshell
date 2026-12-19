@@ -19,51 +19,49 @@ MouseArea {
         anchors.fill: parent
 
         Item {
-            Layout.preferredHeight: root.height / 4
+            Layout.preferredHeight: root.height / 4 - 128
             Layout.fillWidth: true
+        }
 
-            // Clock panel
-            Rectangle {
-                width: clock.width + 4 * Globals.spacing
-                height: clock.height + 4 * Globals.spacing
-                radius: 2 * Globals.spacing
-                color: Matugen.primary_a
-                antialiasing: true
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
+        // Clock panel
+        ColumnLayout {
+            id: clock
+            readonly property int shadowOffset: 4
+            readonly property color shadowColor: Matugen.on_primary
+            readonly property color textColor: Matugen.primary
+            //anchors.horizontalCenter: parent.horizontalCenter
+            //anchors.bottom: parent.bottom
+            Layout.alignment: Qt.AlignHCenter
 
-                Behavior on color {
-                    ColorAnimation {
-                        duration: Globals.animationTime
-                        easing.type: Easing.InOutCubic
-                    }
+            // Clock
+            Text {
+                Layout.alignment: Qt.AlignHCenter
+                font.pixelSize: 96
+                text: Qt.formatDateTime(Globals.currentTime, "hh:mm:ss")
+                color: clock.shadowColor
+                Text {
+                    anchors.bottom: parent.bottom
+                    anchors.right: parent.right
+                    anchors.rightMargin: clock.shadowOffset
+                    anchors.bottomMargin: clock.shadowOffset
+                    font.pixelSize: parent.font.pixelSize
+                    text: parent.text
+                    color: clock.textColor
                 }
-
-                // Clock
-                ColumnLayout {
-                    id: clock
-                    anchors.centerIn: parent
-                    property color color: Matugen.on_primary
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: Globals.animationTime
-                            easing.type: Easing.InOutCubic
-                        }
-                    }
-
-                    Clock {
-                        Layout.alignment: Qt.AlignHCenter
-                        textSize: 64
-                        hoverColor: "transparent"
-                        color: parent.color
-                    }
-                    Clock {
-                        Layout.alignment: Qt.AlignHCenter
-                        format: "dddd, MMMM d yyyy"
-                        textSize: 24
-                        hoverColor: "transparent"
-                        color: parent.color
-                    }
+            }
+            Text {
+                Layout.alignment: Qt.AlignHCenter
+                text: Qt.formatDateTime(Globals.currentTime, "dddd, MMMM d yyyy")
+                font.pixelSize: 48
+                color: clock.shadowColor
+                Text {
+                    anchors.bottom: parent.bottom
+                    anchors.right: parent.right
+                    anchors.rightMargin: clock.shadowOffset
+                    anchors.bottomMargin: clock.shadowOffset
+                    text: parent.text
+                    font.pixelSize: parent.font.pixelSize
+                    color: clock.textColor
                 }
             }
         }
