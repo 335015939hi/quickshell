@@ -22,7 +22,7 @@ PageView {
                 text: IdleService.idleDisplayoffS + ""
                 onAccepted: {
                     let n = Number(text);
-                    if (!Number.isSafeInteger(n) || n < 1 || n > 100000) {
+                    if (!Number.isSafeInteger(n) || n < 0 || n > 100000) {
                         text = IdleService.idleDisplayoffS + "";
                         return;
                     }
@@ -34,7 +34,7 @@ PageView {
                 text: IdleService.idleLockS + ""
                 onAccepted: {
                     let n = Number(text);
-                    if (!Number.isSafeInteger(n) || n < 1 || n > 100000) {
+                    if (!Number.isSafeInteger(n) || n < 0 || n > 100000) {
                         text = IdleService.idleLockS + "";
                         return;
                     }
@@ -46,7 +46,7 @@ PageView {
                 text: IdleService.idleSleepS + ""
                 onAccepted: {
                     let n = Number(text);
-                    if (!Number.isSafeInteger(n) || n < 1 || n > 100000) {
+                    if (!Number.isSafeInteger(n) || n < 0 || n > 100000) {
                         text = IdleService.idleSleepS + "";
                         return;
                     }
@@ -67,7 +67,7 @@ PageView {
                 text: IdleService.idleDisplayoffWhenLockedS + ""
                 onAccepted: {
                     let n = Number(text);
-                    if (!Number.isSafeInteger(n) || n < 1 || n > 100000) {
+                    if (!Number.isSafeInteger(n) || n < 0 || n > 100000) {
                         text = IdleService.idleDisplayoffWhenLockedS + "";
                         return;
                     }
@@ -79,7 +79,7 @@ PageView {
                 text: IdleService.idleSleepWhenLockedS + ""
                 onAccepted: {
                     let n = Number(text);
-                    if (!Number.isSafeInteger(n) || n < 1 || n > 100000) {
+                    if (!Number.isSafeInteger(n) || n < 0 || n > 100000) {
                         text = IdleService.idleSleepWhenLockedS + "";
                         return;
                     }
