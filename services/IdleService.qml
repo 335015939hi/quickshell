@@ -155,6 +155,11 @@ Singleton {
     property int idleDisplayoffS: 60 * 10.5
     property bool lockWhenSleep: true
 
+    // A sleep transition temporarily freezes swayidle reconfiguration. Otherwise
+    // locking in before-sleep changes screenLocked and can kill the hook that is
+    // responsible for completing the lock sequence.
+    property bool preparingForSleep: false
+
     readonly property int currentIdleDisplayoffS: Globals.screenLocked ? idleDisplayoffWhenLockedS : idleDisplayoffS
     readonly property int currentIdleSleepS: Globals.screenLocked ? idleSleepWhenLockedS : idleSleepS
 
@@ -200,6 +205,14 @@ Singleton {
         return "sh -c " + root.shellQuote(script);
     }
 
+    // swayidle -w waits for timeout commands. Suspending synchronously can
+    // therefore block swayidle from handling its own before-sleep event.
+    // Start the configured sleep command in the background so swayidle remains
+    // able to process before-sleep and after-resume.
+    function backgroundShellCommand(script) {
+        return root.shellCommand(script) + " >/dev/null 2>&1 &";
+    }
+
     // Adds a timeout expressed directly in seconds and its optional resume command.
     // A zero or negative value disables that timeout.
     function appendTimeout(args, seconds, command, resumeCommand) {
@@ -227,23 +240,33 @@ Singleton {
             }
             // Turn off displays.
             root.appendTimeout(args, root.currentIdleDisplayoffS, root.shellCommand(root.monitorOffCmd), root.shellCommand(root.monitorOnCmd));
-            // Suspend the computer.
-            root.appendTimeout(args, root.currentIdleSleepS, root.shellCommand(MiscConfig.sleepCmd));
+            // Suspend without blocking swayidle's event loop. With -w, a
+            // synchronous systemctl suspend can prevent before-sleep handling.
+            root.appendTimeout(args, root.currentIdleSleepS, root.backgroundShellCommand(MiscConfig.sleepCmd));
         }
-        if (lockWhenSleep) {
-            // Lock requests from logind.
-            args.push("lock", root.shellCommand(MiscConfig.lockCmd));
-            // Make sure displays are on after unlocking.
-            args.push("unlock", root.shellCommand(root.monitorOnCmd));
-            // Lock before system sleep if not already locked.
-            // Run the lock command in the background, then wait
-            // three seconds. swayidle -w waits for this shell.
-            const beforeSleepCommand = locked ? "true" : root.shellCommand(MiscConfig.lockCmd) + " & sleep 3";
-            args.push("before-sleep", beforeSleepCommand);
-        }
+        // Logind lock/unlock requests are independent of the optional
+        // "lock before sleep" behavior.
+        args.push("lock", root.shellCommand(MiscConfig.lockCmd));
+        args.push("unlock", root.shellCommand(root.monitorOnCmd));
 
-        // Restore displays after waking from suspend.
-        args.push("after-resume", root.shellCommand(root.monitorOnCmd));
+        // Mark the transition before locking. screenLocked changes during this
+        // hook, but restarting swayidle here would terminate the -w command.
+        const beforeSleepCommands = [
+            root.shellCommand("qs ipc call idle-service beforeSleep")
+        ];
+        if (lockWhenSleep) {
+            beforeSleepCommands.push(root.shellCommand(MiscConfig.lockCmd));
+            beforeSleepCommands.push("sleep 3");
+        }
+        args.push("before-sleep", beforeSleepCommands.join("; "));
+
+        // Restore displays, then allow idle rules to be rebuilt after the
+        // before-sleep hook has fully completed.
+        const afterResumeCommands = [
+            root.shellCommand(root.monitorOnCmd),
+            root.shellCommand("qs ipc call idle-service afterResume")
+        ];
+        args.push("after-resume", afterResumeCommands.join("; "));
 
         return args;
     }
@@ -252,8 +275,29 @@ Singleton {
     // swayidle process management
     // ─────────────────────────────────────────────
 
-    function swayidleRefresh() {
+    function swayidleRefresh(delayMs) {
+        if (root.preparingForSleep) {
+            swayidleRefreshTimer.stop();
+            return;
+        }
+
+        swayidleRefreshTimer.interval = Number.isFinite(delayMs) ? Math.max(0, Math.trunc(delayMs)) : 250;
         swayidleRefreshTimer.restart();
+    }
+
+    IpcHandler {
+        target: "idle-service"
+
+        function beforeSleep(): void {
+            root.preparingForSleep = true;
+            swayidleRefreshTimer.stop();
+        }
+
+        function afterResume(): void {
+            root.preparingForSleep = false;
+            // Let the after-resume command finish before replacing swayidle.
+            root.swayidleRefresh(1000);
+        }
     }
 
     Timer {
@@ -263,6 +307,7 @@ Singleton {
         repeat: false
 
         onTriggered: {
+            interval = 250;
             console.log(root.buildSwayidleCommand());
             swayidle.exec(root.buildSwayidleCommand());
         }
