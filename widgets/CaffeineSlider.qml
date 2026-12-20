@@ -74,7 +74,7 @@ ColumnLayout {
                     text.text = t;
                 }
                 Timer {
-                    running: IdleService.caffeineEnabled
+                    running: IdleService.caffeineEnabled && IdleService.caffeineTimeTarget > 0
                     interval: text.timeLeft < 120 ? 1000 : 10000
                     repeat: true
                     onTriggered: {
@@ -100,6 +100,9 @@ ColumnLayout {
     Connections {
         target: IdleService
         function onCaffeineTimeTargetChanged() {
+            text.refresh();
+        }
+        function onCaffeineEnabledChanged() {
             text.refresh();
         }
     }
